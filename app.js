@@ -43225,12 +43225,19 @@ function _g45F1OffHtml(j, apercu) {
     + '<table style="border-collapse:collapse;white-space:nowrap;font-size:14px;color:#fff;width:100%;"><tr>'
     + '<th style="' + th + 'position:sticky;left:0;z-index:2;background:#141b2e;text-align:left;min-width:34px;">#</th>'
     + '<th style="' + th + 'position:sticky;left:40px;z-index:2;background:#141b2e;text-align:left;">Pilote</th>'
-    + '<th style="' + th + 'text-align:right;">' + (course ? 'Écart' : 'Meilleur') + '</th><th style="' + th + '">Pn</th>'
+    + '<th style="' + th + 'text-align:right;">' + (course ? 'Écart' : 'Meilleur') + '</th>'
+    + '<th style="' + th + 'text-align:right;color:#9fc3ff;">' + (course ? 'Interv.' : 'Écart') + '</th>' + (course ? '' : '<th style="' + th + 'text-align:right;color:#9fc3ff;">Interv.</th>')
+    + '<th style="' + th + '">Pn</th>'
     + '<th style="' + th + 'text-align:right;">Dernier</th><th style="' + th + '">S1</th><th style="' + th + '">S2</th><th style="' + th + '">S3</th></tr>';
+  /* 20261205e (maquette validée « oui ») : colonnes Écart (retard sur le meilleur tour du premier) et Interv. (retard sur le pilote devant)
+     en essais / qualifs, calculées d'après les meilleurs tours ; en course : Interv. = p.int de la F1. Les temps S1 S2 S3 ne bougent pas. */
+  var dF = function (d) { return (d > 0 ? '+' : '') + d.toFixed(3); }, bestV = null, prevV = null;
+  if (!course) j.pilotes.forEach(function (p) { var v = _g45F1Temps(p.meilleur); if (v != null && (bestV == null || v < bestV)) bestV = v; });
+  var NC = course ? 9 : 10;
   j.pilotes.forEach(function (p, i) {
     if (bat[i]) {
       var gp = j.pilotes.slice(i, bat[i].f + 1);
-      h += '<tr><td colspan="8" style="padding:6px 8px;background:#1b2a52;color:#9fc3ff;font-size:13px;font-weight:800;">⚔️ Bataille pour la ' + p.pos + 'e place · '
+      h += '<tr><td colspan="' + NC + '" style="padding:6px 8px;background:#1b2a52;color:#9fc3ff;font-size:13px;font-weight:800;">⚔️ Bataille pour la ' + p.pos + 'e place · '
         + gp.map(function (x) { return e(x.tla || x.nom); }).join(', ') + ' en ' + bat[i].tot.toFixed(1).replace('.', ',') + ' s</td></tr>';
     }
     var fl = S.fleches[p.n], fd = fl && fl.jusqua > Date.now() ? fl.d : 0;
@@ -43240,12 +43247,15 @@ function _g45F1OffHtml(j, apercu) {
       : (p.stand ? ' <span style="font-size:11px;background:#1b2a52;color:#9fc3ff;padding:1px 4px;border-radius:4px;">STAND</span>' : '');
     var cs = function (x) { return !x[0] ? '#8c97b8' : (x[1] === 2 ? '#b57bff' : (x[1] === 1 ? '#1ed760' : '#f0b020')); };
     var cel = 'padding:6px 6px;border-top:1px solid rgba(255,255,255,.08);';
+    var eL = '—', iL = '—', vB = course ? null : _g45F1Temps(p.meilleur);
+    if (vB != null && bestV != null) { eL = vB === bestV ? '—' : dF(vB - bestV); iL = prevV == null ? '—' : dF(vB - prevV); prevV = vB; }
     var qKo = qPart && p.ko, qM = qKo ? (qE[1] && p.pos > qE[1] ? 1 : qE[2] && p.pos > qE[2] ? 2 : Math.max(1, qPart - 1)) : 0;
     h += '<tr style="' + (p.abandon || qKo ? 'opacity:.5;' : '') + '">'
       + '<td style="' + cel + 'position:sticky;left:0;z-index:1;background:#141b2e;font-weight:800;color:' + (qKo ? '#c9d3ee' : (fd > 0 ? '#1ed760' : (fd < 0 ? '#ff8a8a' : (i ? '#c9d3ee' : '#f0b020')))) + ';">'
       + (p.pos < 99 ? p.pos : '—') + (qKo ? '<div style="font-size:11px;font-weight:700;color:#ff8a8a;white-space:nowrap;">Éliminé ' + qNom(qM) + '</div>' : (fd > 0 ? '▲' : (fd < 0 ? '▼' : ''))) + '</td>'
       + '<td style="' + cel + 'position:sticky;left:40px;z-index:1;background:#141b2e;font-weight:800;border-left:3px solid ' + (p.coul || '#8b97c4') + ';">' + (p.ph ? '<img src="' + e(p.ph) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" style="width:26px;height:26px;border-radius:50%;object-fit:cover;object-position:50% 12%;vertical-align:middle;margin-right:6px;background:' + (p.coul || '#2a3350') + ';">' : '') + e(p.tla || p.nom) + badge + '</td>'
       + '<td style="' + cel + 'text-align:right;font-weight:800;">' + ecart + '</td>'
+      + '<td style="' + cel + 'text-align:right;font-weight:800;color:#c9d3ee;">' + (course ? (i === 0 ? '—' : e(p.int || '—')) : eL) + '</td>' + (course ? '' : '<td style="' + cel + 'text-align:right;font-weight:800;color:#c9d3ee;">' + iL + '</td>')
       + '<td style="' + cel + 'font-weight:900;color:' + (pn ? pn[1] : '#c9d3ee') + ';">' + (pn ? pn[0] : '—') + (p.age != null ? '<sub style="font-size:10px;color:#c9d3ee;">' + p.age + '</sub>' : '') + '</td>'
       + '<td style="' + cel + 'text-align:right;font-weight:800;color:' + (p.dernierB ? '#b57bff' : (p.dernierP ? '#1ed760' : '#fff')) + ';">' + e(p.dernier || '—') + '</td>';
     for (var k = 0; k < 3; k++) {
@@ -43262,9 +43272,19 @@ function _g45F1OffHtml(j, apercu) {
     }
     h += '</tr>';
     if (qPart && qPart < 3 && qE[qPart] && p.pos === qE[qPart])
-      h += '<tr><td colspan="8" style="padding:3px 8px;border-top:3px solid #ff3b3b;background:#2a1418;color:#ff8a8a;font-size:13px;font-weight:800;">▼ Zone d\'élimination : en dessous, éliminé si la ' + qNom(qPart) + ' s\'arrêtait maintenant</td></tr>';
+      h += '<tr><td colspan="' + NC + '" style="padding:3px 8px;border-top:3px solid #ff3b3b;background:#2a1418;color:#ff8a8a;font-size:13px;font-weight:800;">▼ Zone d\'élimination : en dessous, éliminé si la ' + qNom(qPart) + ' s\'arrêtait maintenant</td></tr>';
   });
   h += '</table></div>';
+  /* 20261205e — encadrés fixes comme sur le dashboard du streameur : derniers passages aux stands (événements déduits depuis l'ouverture de la page)
+     et pénalités / enquêtes / limites de piste (messages de course reçus avec leur historique). */
+  var tStand = S.evts.filter(function (x) { return x.fam === 'stand' && x.ico === '🔧'; }).sort(function (a, b) { return (b.tour - a.tour) || (b.t - a.t); }).slice(0, 4);
+  var tPen = (j.rc || []).filter(function (m) { return /PENALTY|INVESTIGAT|NOTED|TRACK LIMITS|WARNING|DELETED/i.test(String(m.msg || '')); })
+    .sort(function (a, b) { return (Date.parse(b.utc) || 0) - (Date.parse(a.utc) || 0); }).slice(0, 4);
+  var tag = function (t) { return t ? ' <span style="font-size:11px;font-weight:700;padding:1px 6px;border-radius:5px;background:#1b2a52;color:#9fc3ff;">T' + t + '</span>' : ''; };
+  var bx = function (tit, coul, corps) { return '<div style="background:#141b2e;border-radius:8px;padding:8px 10px;"><div style="font-size:12px;font-weight:800;letter-spacing:1px;color:' + coul + ';margin-bottom:4px;">' + tit + '</div><div style="font-size:13px;line-height:1.55;color:#fff;">' + (corps || '<span style="color:#c9d3ee;">Rien pour l\'instant.</span>') + '</div></div>'; };
+  h += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px;margin-bottom:10px;">'
+    + bx('🔧 STANDS', '#9fc3ff', tStand.map(function (x) { return x.html + tag(x.tour); }).join('<br>'))
+    + bx('⚖️ PÉNALITÉS ET LIMITES DE PISTE', '#ff8a8a', tPen.map(function (m) { return e(_g45F1RcFr(m.msg)) + tag(+m.tour || 0); }).join('<br>')) + '</div>';
   /* Chronologie : messages de course (historique) + événements déduits */
   var tous = S.evts.slice();
   (j.rc || []).forEach(function (m) {
@@ -70419,31 +70439,72 @@ function _g45F1CtPos(tr, p) {
   var fin = n + 1 < B.length ? B[n + 1] : tr.T;
   return Math.min(B[n] + (Date.now() - T.t) / 1000 * f, fin);
 }
+/* ═══ 20261205d — SENS DE LA CARTE + SECTEURS EN COULEUR (« ma carte est pas dans le bon sens et le streameur a les couleurs par secteur ») ═══
+   Avant : coordonnées brutes OpenF1 dessinées telles quelles (seul y inversé), aucune rotation → circuit tourné par rapport à la F1.
+   MultiViewer donne un angle `rotation` par circuit (même repère que les positions F1) ; convention FastF1 : rotation ANTI-horaire de cet angle,
+   y vers le haut. Non vérifié sur un vrai GP d'où deux réglages mémorisés PAR CIRCUIT (g45f1or_<circuit>) : ↻ tourne de 90° (sens horaire),
+   ⇋ miroir. Le plan de la fiche du GP et la carte en direct partagent ce réglage. Secteurs : rouge / bleu / jaune d'après les temps de secteur du
+   tour de référence, comme le plan de la fiche (sans temps de secteur : tracé blanc comme avant). */
+var _G45_F1_SECT_COUL = ['#ff4d6a', '#4d9bff', '#f5c542'];
+function _g45F1OrKey(cle) { return 'g45f1or_' + cle; }
+function _g45F1OrLire(cle) {
+  try { var o = JSON.parse(localStorage.getItem(_g45F1OrKey(cle)) || 'null'); if (o) return { k: (((+o.k || 0) % 4) + 4) % 4, m: o.m ? 1 : 0 }; } catch (e) {}
+  return { k: 0, m: 0 };
+}
+/* (x, y) du repère circuit (y vers le haut) → repère SVG (y vers le bas), après miroir / rotation */
+function _g45F1OrT(rot, cle) {
+  var o = _g45F1OrLire(cle), a = ((+rot || 0) - 90 * o.k) * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);
+  return function (x, y) { if (o.m) x = -x; return [x * c - y * sn, -(x * sn + y * c)]; };
+}
+function g45F1CarteOrient(w) {
+  var cle = _g45F1Ct.cle; if (!cle) return;
+  var o = _g45F1OrLire(cle);
+  if (w === 'r') o.k = (o.k + 1) % 4; else o.m = o.m ? 0 : 1;
+  try { localStorage.setItem(_g45F1OrKey(cle), JSON.stringify(o)); } catch (e) {}
+  _g45F1CtDessiner();
+}
+window.g45F1CarteOrient = g45F1CarteOrient;
+/* trois listes de points [x, y, t] (secteur 1, 2, 3), chacune raccordée à la précédente ; null sans temps de secteur */
+function _g45F1Secteurs(pts, D) {
+  if (!D || !D[0] || !D[1] || !pts.length) return null;
+  var b1 = D[0], b2 = D[0] + D[1], seg = [[], [], []];
+  pts.forEach(function (p) {
+    var s = p[2] < b1 ? 0 : p[2] < b2 ? 1 : 2;
+    if (s > 0 && !seg[s].length && seg[s - 1].length) seg[s].push(seg[s - 1][seg[s - 1].length - 1]);
+    seg[s].push(p);
+  });
+  if (seg[2].length) seg[2].push(pts[0]);
+  return seg;
+}
 function _g45F1CtSvg() {
   var tr = _g45F1Ct.tr, j = _g45F1Off.dernier; if (!tr || !j) return '';
-  var xs = tr.P.map(function (p) { return p[1]; }), ys = tr.P.map(function (p) { return -p[2]; });
+  var T = _g45F1OrT(_g45F1Ct.rot, _g45F1Ct.cle);
+  var Q = tr.P.map(function (p) { var t = T(p[1], p[2]); return [t[0], t[1], p[0]]; });
+  var xs = Q.map(function (p) { return p[0]; }), ys = Q.map(function (p) { return p[1]; });
   var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys), pad = Math.max(x1 - x0, y1 - y0) * 0.06;
   var vb = (x0 - pad) + ' ' + (y0 - pad) + ' ' + (x1 - x0 + 2 * pad) + ' ' + (y1 - y0 + 2 * pad), u = Math.max(x1 - x0, y1 - y0) / 100;
-  var d = tr.P.map(function (p, i) { return (i ? 'L' : 'M') + p[1] + ' ' + (-p[2]); }).join(' ') + ' Z';
+  var ch = function (L) { return L.map(function (p, i) { return (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join(' '); };
   var e = function (x) { return String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); };
-  var s0 = tr.P[0];
+  var s0 = Q[0];
   var h = '<svg viewBox="' + vb + '" style="width:100%;max-height:340px;display:block;" xmlns="http://www.w3.org/2000/svg">'
-    + '<path d="' + d + '" fill="none" stroke="#3a4567" stroke-width="' + (u * 3.2) + '" stroke-linejoin="round"/>'
-    + '<path d="' + d + '" fill="none" stroke="#e8ecf5" stroke-width="' + (u * 1.4) + '" stroke-linejoin="round"/>'
-    + '<circle cx="' + s0[1] + '" cy="' + (-s0[2]) + '" r="' + (u * 1.6) + '" fill="#fff" stroke="#000" stroke-width="' + (u * 0.4) + '"/>';
-  /* 20261004g : voie des stands (pointillé blanc) + numéros des virages (MultiViewer) */
-  if (tr.pit && tr.pit.length > 3) h += '<path d="' + tr.pit.map(function (p, i) { return (i ? 'L' : 'M') + p[0] + ' ' + (-p[1]); }).join(' ') + '" fill="none" stroke="#fff" stroke-width="' + (u * 0.7) + '" stroke-dasharray="' + (u * 1.4) + ' ' + (u * 1.2) + '" opacity=".85"/>';
+    + '<path d="' + ch(Q) + ' Z" fill="none" stroke="#3a4567" stroke-width="' + (u * 3.2) + '" stroke-linejoin="round"/>';
+  var S3 = _g45F1Secteurs(Q, tr.D);
+  if (S3) S3.forEach(function (L, k) { if (L.length > 1) h += '<path d="' + ch(L) + '" fill="none" stroke="' + _G45_F1_SECT_COUL[k] + '" stroke-width="' + (u * 1.6) + '" stroke-linejoin="round" stroke-linecap="round"/>'; });
+  else h += '<path d="' + ch(Q) + ' Z" fill="none" stroke="#e8ecf5" stroke-width="' + (u * 1.4) + '" stroke-linejoin="round"/>';
+  h += '<circle cx="' + s0[0].toFixed(1) + '" cy="' + s0[1].toFixed(1) + '" r="' + (u * 1.6) + '" fill="#fff" stroke="#000" stroke-width="' + (u * 0.4) + '"/>';
+  /* voie des stands (pointillé blanc) + numéros des virages (MultiViewer) */
+  if (tr.pit && tr.pit.length > 3) h += '<path d="' + ch(tr.pit.map(function (p) { return T(p[0], p[1]); })) + '" fill="none" stroke="#fff" stroke-width="' + (u * 0.7) + '" stroke-dasharray="' + (u * 1.4) + ' ' + (u * 1.2) + '" opacity=".85"/>';
   (_g45F1Ct.virages || []).forEach(function (c) {
-    var a = (c.angle || 0) * Math.PI / 180, cx = c.x + Math.cos(a) * u * 7, cy = c.y + Math.sin(a) * u * 7;
-    h += '<g transform="translate(' + cx.toFixed(0) + ' ' + (-cy).toFixed(0) + ')"><circle r="' + (u * 2.6) + '" fill="#1a2235" stroke="#8b97c4" stroke-width="' + (u * 0.35) + '"/>'
+    var a = (c.angle || 0) * Math.PI / 180, t = T(c.x + Math.cos(a) * u * 7, c.y + Math.sin(a) * u * 7);
+    h += '<g transform="translate(' + t[0].toFixed(0) + ' ' + t[1].toFixed(0) + ')"><circle r="' + (u * 2.6) + '" fill="#1a2235" stroke="#8b97c4" stroke-width="' + (u * 0.35) + '"/>'
       + '<text text-anchor="middle" dy="' + (u * 1) + '" font-size="' + (u * 2.8) + '" font-weight="800" fill="#fff">' + c.n + '</text></g>';
   });
   var L = (j.pilotes || []).slice().sort(function (a, b) { return b.pos - a.pos; });   /* le leader dessiné en dernier, au-dessus */
   L.forEach(function (p) {
     if (p.stand || p.abandon) return;
     var tau = _g45F1CtPos(tr, p); if (tau == null) return;
-    var pt = _g45F1CtPoint(tr, tau);
-    h += '<g data-g45ct="' + e(p.n) + '" transform="translate(' + pt[0].toFixed(0) + ' ' + (-pt[1]).toFixed(0) + ')">'
+    var pt = _g45F1CtPoint(tr, tau), q = T(pt[0], pt[1]);
+    h += '<g data-g45ct="' + e(p.n) + '" transform="translate(' + q[0].toFixed(0) + ' ' + q[1].toFixed(0) + ')">'
       + '<circle r="' + (u * 3.4) + '" fill="' + e(p.coul || '#8b97c4') + '" stroke="#0b101d" stroke-width="' + (u * 0.6) + '"/>'
       + '<text text-anchor="middle" dy="' + (u * 1.2) + '" font-size="' + (u * 3.2) + '" font-weight="900" fill="#fff" stroke="#0b101d" stroke-width="' + (u * 0.5) + '" paint-order="stroke">' + e(p.tla || p.n) + '</text></g>';
   });
@@ -70456,6 +70517,7 @@ function _g45F1CtDessiner() {
   if (!_g45F1Ct.tr) { corps.innerHTML = '<div style="font-size:14px;color:#fff;padding:8px;">Tracé du circuit pas encore enregistré : il se lit en dehors d\'une séance (ouvre cette fiche entre deux séances, une seule fois).</div>'; return; }
   var st = (j && j.pilotes || []).filter(function (p) { return p.stand && !p.abandon; }).map(function (p) { return p.tla || p.n; });
   corps.innerHTML = _g45F1CtSvg() + '<div style="font-size:13px;color:#fff;margin-top:4px;line-height:1.45;">' + (st.length ? '🔧 Au stand : <b>' + st.join(', ') + '</b><br>' : '')
+    + (_g45F1Ct.tr.D ? '<span style="color:#ff4d6a;">■</span> Secteur 1 · <span style="color:#4d9bff;">■</span> Secteur 2 · <span style="color:#f5c542;">■</span> Secteur 3 · ⚪ ligne de départ<br>' : '')
     + '<span style="color:#c9d3ee;">Position estimée d\'après le chronométrage (mini-secteurs), pas le GPS.</span></div>';
 }
 function g45F1CarteBasculer() {
@@ -70469,7 +70531,10 @@ function _g45F1CtPoser() {
   if (!z) { z = document.createElement('div'); z.id = 'g45-f1-carte'; box.parentNode.insertBefore(z, box); }
   z.innerHTML = '<div style="background:rgba(11,16,29,.92);border-radius:12px;padding:10px;margin:8px 0;color:#fff;">'
     + '<button onclick="g45F1CarteBasculer()" style="width:100%;padding:9px;border-radius:9px;border:1px solid rgba(255,255,255,.18);background:#1a2235;color:#fff;font-size:14px;font-weight:800;cursor:pointer;">🗺️ Carte en direct (estimée) ' + (_g45F1Ct.ouvert ? '▾' : '▸') + '</button>'
-    + (_g45F1Ct.ouvert ? '<div id="g45-f1-carte-c" style="margin-top:8px;"></div>' : '') + '</div>';
+    + (_g45F1Ct.ouvert ? '<div id="g45-f1-carte-c" style="margin-top:8px;"></div>'
+      + '<div style="display:flex;gap:8px;margin-top:8px;">'
+      + '<button onclick="g45F1CarteOrient(\'r\')" style="padding:7px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:#1a2235;color:#fff;font-size:13px;font-weight:700;cursor:pointer;">↻ Tourner de 90°</button>'
+      + '<button onclick="g45F1CarteOrient(\'m\')" style="padding:7px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:#1a2235;color:#fff;font-size:13px;font-weight:700;cursor:pointer;">⇋ Miroir</button></div>' : '') + '</div>';
   _g45F1CtDessiner();
   if (!_g45F1Ct.timer) _g45F1Ct.timer = setInterval(function () {
     if (!document.getElementById('g45-f1-carte') || !_g45F1Off.box || !_g45F1Off.box.isConnected) { clearInterval(_g45F1Ct.timer); _g45F1Ct.timer = null; var z2 = document.getElementById('g45-f1-carte'); if (z2 && !(_g45F1Off.box && _g45F1Off.box.isConnected)) z2.remove(); return; }
@@ -70528,7 +70593,7 @@ function _g45F1PitVoie(tr, L) {
    pour toujours (« rien » : 7 j). Clé du circuit = sess.cle de /f1live (worker). */
 async function _g45F1Virages(cle, an) {
   if (!cle) return null;
-  var k = 'g45f1mv1_' + cle;
+  var k = 'g45f1mv3_' + cle;   /* 20261205d : { c : virages, r : rotation } (v1 = tableau de virages seul) */
   try { var c = JSON.parse(localStorage.getItem(k) || 'null'); if (c && (c.v || Date.now() - c.t < 7 * 864e5)) return c.v || null; } catch (e) {}
   var v = null;
   for (var y = an; y >= an - 6 && !v; y--) {
@@ -70537,7 +70602,7 @@ async function _g45F1Virages(cle, an) {
       if (r.status === 403) break;
       if (!r.ok) continue;
       var j = await r.json();
-      if (j && Array.isArray(j.corners) && j.corners.length) v = j.corners.map(function (c) { var t = c.trackPosition || {}; return { n: c.number, x: t.x, y: t.y, angle: c.angle }; }).filter(function (c) { return c.x != null; });
+      if (j && Array.isArray(j.corners) && j.corners.length) v = { r: +j.rotation || 0, c: j.corners.map(function (c) { var t = c.trackPosition || {}; return { n: c.number, x: t.x, y: t.y, angle: c.angle }; }).filter(function (c) { return c.x != null; }) };
     } catch (e) {}
   }
   try { localStorage.setItem(k, JSON.stringify(v ? { v: v } : { t: Date.now() })); } catch (e) {}
@@ -70551,8 +70616,8 @@ async function _g45F1Virages(cle, an) {
     try {
       var j = _g45F1Off.dernier, cle = j && j.sess && j.sess.cle;
       if (cle && _g45F1Ct.viCle !== cle) {
-        _g45F1Ct.viCle = cle; _g45F1Ct.virages = null;
-        _g45F1Virages(cle, new Date().getFullYear()).then(function (v) { if (_g45F1Ct.viCle === cle) { _g45F1Ct.virages = v; _g45F1CtDessiner(); } });
+        _g45F1Ct.viCle = cle; _g45F1Ct.virages = null; _g45F1Ct.rot = 0;
+        _g45F1Virages(cle, new Date().getFullYear()).then(function (v) { if (_g45F1Ct.viCle === cle) { _g45F1Ct.virages = v ? v.c : null; _g45F1Ct.rot = v ? v.r : 0; _g45F1CtDessiner(); } });
       }
     } catch (e) {}
     return r;
@@ -70570,7 +70635,7 @@ window._g45F1PitVoie = _g45F1PitVoie;
    PAS affichés (unités des coordonnées non vérifiées). Sens / orientation : comme la carte en direct (y inversé, pas de rotation). */
 async function _g45F1MvLire(cle, an) {
   if (!cle) return null;
-  var k = 'g45f1mv2_' + cle;
+  var k = 'g45f1mv3_p' + cle;   /* 20261205d : + angle de rotation */
   try { var c = JSON.parse(localStorage.getItem(k) || 'null'); if (c && (c.v || Date.now() - c.t < 7 * 864e5)) return c.v || null; } catch (e) {}
   var v = null;
   for (var y = an; y >= an - 6 && !v; y--) {
@@ -70580,7 +70645,7 @@ async function _g45F1MvLire(cle, an) {
       if (!r.ok) continue;
       var j = await r.json();
       if (j && Array.isArray(j.x) && j.x.length > 50) v = {
-        x: j.x, y: j.y,
+        x: j.x, y: j.y, r: +j.rotation || 0,
         c: (j.corners || []).map(function (c) { var t = c.trackPosition || {}; return { n: c.number, x: t.x, y: t.y, angle: c.angle }; }).filter(function (c) { return c.x != null; })
       };
     } catch (e) {}
@@ -70591,29 +70656,28 @@ async function _g45F1MvLire(cle, an) {
 async function _g45F1CleOF1(ev) {
   try { var s = await _g45OF1EventSessions(ev); var x = (s || []).filter(function (q) { return q.circuit_key; })[0]; return x ? x.circuit_key : null; } catch (e) { return null; }
 }
-function _g45F1PlanSvg(tr, mv) {
-  var pts = tr ? tr.P.map(function (p) { return [p[1], p[2], p[0]]; }) : mv.x.map(function (x, i) { return [x, mv.y[i], null]; });
+function _g45F1PlanSvg(tr, mv, cle) {
+  var T = _g45F1OrT(mv && mv.r, cle || '');
+  var pts = (tr ? tr.P.map(function (p) { return [p[1], p[2], p[0]]; }) : mv.x.map(function (x, i) { return [x, mv.y[i], null]; }))
+    .map(function (p) { var t = T(p[0], p[1]); return [t[0], t[1], p[2]]; });   /* 20261205d : repère SVG, orienté */
   if (!pts.length) return '';
-  var xs = pts.map(function (p) { return p[0]; }), ys = pts.map(function (p) { return -p[1]; });
+  var xs = pts.map(function (p) { return p[0]; }), ys = pts.map(function (p) { return p[1]; });
   var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys), pad = Math.max(x1 - x0, y1 - y0) * 0.07;
   var u = Math.max(x1 - x0, y1 - y0) / 100;
   var vb = (x0 - pad) + ' ' + (y0 - pad) + ' ' + (x1 - x0 + 2 * pad) + ' ' + (y1 - y0 + 2 * pad);
-  var chemin = function (L) { return L.map(function (p, i) { return (i ? 'L' : 'M') + p[0] + ' ' + (-p[1]); }).join(' '); };
+  var chemin = function (L) { return L.map(function (p, i) { return (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join(' '); };
   var h = '<svg viewBox="' + vb + '" style="width:100%;max-height:360px;display:block;" xmlns="http://www.w3.org/2000/svg">'
     + '<path d="' + chemin(pts) + ' Z" fill="none" stroke="#3a4567" stroke-width="' + (u * 3.4) + '" stroke-linejoin="round"/>';
   /* 3 secteurs (tracé OpenF1 : temps de chaque point) */
-  if (tr && tr.D && tr.D[0]) {
-    var b1 = tr.D[0], b2 = tr.D[0] + tr.D[1], coul = ['#ff4d6a', '#4d9bff', '#f5c542'], seg = [[], [], []];
-    pts.forEach(function (p, i) { var s = p[2] < b1 ? 0 : p[2] < b2 ? 1 : 2; seg[s].push(p); if (i && seg[s].length === 1 && seg[s - 1 >= 0 ? s - 1 : 0].length) seg[s].unshift(seg[s - 1][seg[s - 1].length - 1]); });
-    seg[2].push(pts[0]);
-    seg.forEach(function (L, s) { if (L.length > 1) h += '<path d="' + chemin(L) + '" fill="none" stroke="' + coul[s] + '" stroke-width="' + (u * 1.6) + '" stroke-linejoin="round" stroke-linecap="round"/>'; });
-  } else h += '<path d="' + chemin(pts) + ' Z" fill="none" stroke="#e8ecf5" stroke-width="' + (u * 1.6) + '" stroke-linejoin="round"/>';
-  if (tr && tr.pit && tr.pit.length > 3) h += '<path d="' + chemin(tr.pit) + '" fill="none" stroke="#fff" stroke-width="' + (u * 0.7) + '" stroke-dasharray="' + (u * 1.4) + ' ' + (u * 1.2) + '" opacity=".85"/>';
+  var S3 = tr ? _g45F1Secteurs(pts, tr.D) : null;
+  if (S3) S3.forEach(function (L, s) { if (L.length > 1) h += '<path d="' + chemin(L) + '" fill="none" stroke="' + _G45_F1_SECT_COUL[s] + '" stroke-width="' + (u * 1.6) + '" stroke-linejoin="round" stroke-linecap="round"/>'; });
+  else h += '<path d="' + chemin(pts) + ' Z" fill="none" stroke="#e8ecf5" stroke-width="' + (u * 1.6) + '" stroke-linejoin="round"/>';
+  if (tr && tr.pit && tr.pit.length > 3) h += '<path d="' + chemin(tr.pit.map(function (p) { return T(p[0], p[1]); })) + '" fill="none" stroke="#fff" stroke-width="' + (u * 0.7) + '" stroke-dasharray="' + (u * 1.4) + ' ' + (u * 1.2) + '" opacity=".85"/>';
   var s0 = pts[0];
-  h += '<circle cx="' + s0[0] + '" cy="' + (-s0[1]) + '" r="' + (u * 1.8) + '" fill="#fff" stroke="#000" stroke-width="' + (u * 0.4) + '"/>';
+  h += '<circle cx="' + s0[0].toFixed(1) + '" cy="' + s0[1].toFixed(1) + '" r="' + (u * 1.8) + '" fill="#fff" stroke="#000" stroke-width="' + (u * 0.4) + '"/>';
   ((mv && mv.c) || []).forEach(function (c) {
-    var a = (c.angle || 0) * Math.PI / 180, cx = c.x + Math.cos(a) * u * 7, cy = c.y + Math.sin(a) * u * 7;
-    h += '<g transform="translate(' + cx.toFixed(0) + ' ' + (-cy).toFixed(0) + ')"><circle r="' + (u * 2.8) + '" fill="#1a2235" stroke="#8b97c4" stroke-width="' + (u * 0.35) + '"/>'
+    var a = (c.angle || 0) * Math.PI / 180, t = T(c.x + Math.cos(a) * u * 7, c.y + Math.sin(a) * u * 7);
+    h += '<g transform="translate(' + t[0].toFixed(0) + ' ' + t[1].toFixed(0) + ')"><circle r="' + (u * 2.8) + '" fill="#1a2235" stroke="#8b97c4" stroke-width="' + (u * 0.35) + '"/>'
       + '<text text-anchor="middle" dy="' + (u * 1.05) + '" font-size="' + (u * 3) + '" font-weight="800" fill="#fff">' + c.n + '</text></g>';
   });
   return h + '</svg>';
@@ -70632,7 +70696,7 @@ function _g45F1PlanSvg(tr, mv) {
       var box = document.getElementById('f1-map'); if (!box) return;
       var leg = '<span style="color:#ff4d6a;">■</span> Secteur 1 · <span style="color:#4d9bff;">■</span> Secteur 2 · <span style="color:#f5c542;">■</span> Secteur 3';
       box.innerHTML = '<div style="background:rgba(11,16,29,.92);border-radius:12px;padding:10px;margin-bottom:10px;color:#fff;">'
-        + '<div style="font-size:14px;font-weight:800;margin-bottom:6px;">🏁 Tracé du circuit</div>' + _g45F1PlanSvg(tr, mv)
+        + '<div style="font-size:14px;font-weight:800;margin-bottom:6px;">🏁 Tracé du circuit</div>' + _g45F1PlanSvg(tr, mv, _g45F1CtCle(ev))
         + '<div style="font-size:13px;color:#fff;margin-top:6px;line-height:1.5;">' + (tr && tr.D ? leg + '<br>' : '')
         + '⚪ ligne de départ' + (tr && tr.pit ? ' · ┅ voie des stands' : '') + (mv && mv.c && mv.c.length ? ' · ① virages' : '')
         + '<br><span style="color:#c9d3ee;">' + (tr ? 'Tracé GPS d\'un tour (OpenF1)' : 'Tracé MultiViewer') + (mv && mv.c && mv.c.length ? ' · virages MultiViewer' : '') + '</span></div></div>';
@@ -80036,7 +80100,10 @@ window._g45AideBoutonsPoser = _g45AideBoutonsPoser;
     if (/\bpasses?\b|\bast\b|\bpas\b/.test(x)) k.push('AST');
     if (!k.length) return null;
     var m = x.match(/(plus|moins) de (\d+(?:\.\d+)?)/), L = null, sens = 'ov';
+    /* 20261205a : « 30 points max » / « 30 ou moins » = moins de 30,5 (avant : lu à l'envers, comme « 30 ou plus ») */
+    var mxm = !m && (x.match(/(\d+(?:\.\d+)?)(?: [a-z+]+){0,3} (?:max|maximum|ou moins|et moins)\b/) || x.match(/\b(?:max|maximum) (\d+(?:\.\d+)?)/));
     if (m) { L = +m[2]; sens = m[1] === 'moins' ? 'un' : 'ov'; }
+    else if (mxm) { L = +mxm[1] + (Math.round(+mxm[1]) === +mxm[1] ? 0.5 : 0); sens = 'un'; }
     else { var m2 = x.match(/(\d+(?:\.\d+)?)\s*(?:\+|ou plus)/) || x.match(/(\d+(?:\.\d+)?)/); if (m2) L = +m2[1] - (Math.round(+m2[1]) === +m2[1] ? 0.5 : 0); }
     if (L == null || isNaN(L)) return null;
     return { k: k, L: L, s: sens, lib: k.map(function (z) { return { PTS: 'Points', REB: 'Rebonds', AST: 'Passes', '3PT': '3 points' }[z]; }).join(' + ') + (sens === 'un' ? ' moins de ' : ' plus de ') + String(L).replace('.', ',') };
@@ -92218,9 +92285,16 @@ function _g45ScoreRedessiner() {
       if (/passe|passeur/.test(t)) return { f: S(['A']), n: n, sup: sup, l: lib('Passeur') };
       if (/buteur|but|marqu/.test(t)) return { f: S(['G']), n: n, sup: sup, l: lib('Buteur') };
     } else if (sp === 'basketball') {
-      if (!mo && !mn) return null;
-      var K = []; if (/point/.test(t)) K.push('PTS'); if (/rebond/.test(t)) K.push('REB'); if (/passe|assist/.test(t)) K.push('AST');
-      if (K.length) return { f: S(K), n: n, sup: sup, l: lib(K.map(function (k) { return { PTS: 'Points', REB: 'Rebonds', AST: 'Passes' }[k]; }).join(' + ')) };
+      /* 20261205a : « 31 points ou plus » (mot entre le nombre et « ou plus »), « moins de 30,5 », « 30 points max » (= moins de 30,5) : avant → « pari joueur pas lisible » */
+      var mu = t.match(/(moins de|under)\s*(\d+(?:[.,]\d+)?)/), mx = !mu && (t.match(/(\d+(?:[.,]\d+)?)\s*(?:[a-zéèêàâ+]+\s+){0,3}?(?:max|maximum|ou moins|et moins)(?![a-zé])/) || t.match(/(?:^|\s)(?:max|maximum)\s*(\d+(?:[.,]\d+)?)/)), mw = !mn && t.match(/(\d+)\s*(?:[a-zéèêàâ+]+\s+){0,3}?(?:ou plus|et plus)(?![a-zé])/), un = false;
+      if (!mo && !mn && !mu && !mx && !mw) return null;
+      if (mu) { n = parseFloat(mu[2].replace(',', '.')); un = true; }
+      else if (mx) { var nx = parseFloat(mx[1].replace(',', '.')); n = Math.round(nx) === nx ? nx + 0.5 : nx; un = true; }
+      else if (mw) n = parseInt(mw[1], 10);
+      if (/paniers? [àa] 3|3 ?(pts|points?)|trois points|\b3pt/.test(t)) return null;   /* 3 points : pas calculé ici (et pas lu comme des points) */
+      var K = []; if (/point|\bpts\b/.test(t)) K.push('PTS'); if (/rebond|\breb\b/.test(t)) K.push('REB'); if (/passe|assist|\bast\b/.test(t)) K.push('AST');
+      if (K.length) { var lb = K.map(function (k) { return { PTS: 'Points', REB: 'Rebonds', AST: 'Passes' }[k]; }).join(' + ');
+        return { f: S(K), n: n, sup: un ? false : sup, un: un, l: un ? lb + ' moins de ' + String(n).replace('.', ',') : lib(lb) }; }
     } else if (sp === 'football') {
       if (/td|touchdown/.test(t) && /passe|lancer|qb/.test(t)) return { f: S(['pTD']), n: n, sup: sup, l: lib('TD à la passe') };
       if (/td|touchdown|marqu/.test(t)) return { f: S(['rTD', 'reTD']), n: n, sup: sup, l: lib('Marque un TD') };
@@ -92274,12 +92348,12 @@ function _g45ScoreRedessiner() {
       var clubs = {}; jj.m.forEach(function (r) { clubs[r[3]] = 1; });
       var EQ = {}; await Promise.all(Object.keys(clubs).map(function (c) { return jget(NHA + SA[i] + '/equipes/' + c + '.json').then(function (e) { EQ[c] = {}; ((e && e.m) || []).forEach(function (r) { EQ[c][r[2]] = r; }); }); }));
       var L = [], AUT = [];
-      if (IDS2.length) AUT = await Promise.all(IDS2.map(function (i2) { return jget(NHA + SA[i] + '/joueurs/' + i2 + '.json').then(function (q) { var M = {}; ((q && q.m) || []).forEach(function (r2) { var s2 = r2[4] || {}; if (sp === 'soccer' ? (s2.TIT || s2.REM) : s2.J) M[r2[2]] = P.sup ? P.f(s2) > P.n : P.f(s2) >= P.n; }); return M; }); }));   /* 20261123j */
+      if (IDS2.length) AUT = await Promise.all(IDS2.map(function (i2) { return jget(NHA + SA[i] + '/joueurs/' + i2 + '.json').then(function (q) { var M = {}; ((q && q.m) || []).forEach(function (r2) { var s2 = r2[4] || {}; if (sp === 'soccer' ? (s2.TIT || s2.REM) : s2.J) M[r2[2]] = P.un ? P.f(s2) < P.n : P.sup ? P.f(s2) > P.n : P.f(s2) >= P.n; }); return M; }); }));   /* 20261123j */
       jj.m.forEach(function (r) { var st = r[4] || {}, e = EQ[r[3]] && EQ[r[3]][r[2]]; if (!(sp === 'soccer' ? (st.TIT || st.REM) : st.J) || !e || (sp !== 'soccer' && !(e[5] >= 2))) return;   /* foot : titulaire ou entré ; autres : joué, prépa retirée */
         if (AUT.length && !AUT.every(function (M) { return M[r[2]] !== undefined; })) return;   /* 20261123j : un des joueurs n'a pas joué → non compté */
         var dom = (r[6] || e[3]) === 'h'; if ((lieu === 'dom' && !dom) || (lieu === 'ext' && dom)) return;
         var v = P.f(st), ix = IX[i] || {}, o = String(e[7] || '');
-        var ok0 = P.sup ? v > P.n : v >= P.n;
+        var ok0 = P.un ? v < P.n : P.sup ? v > P.n : v >= P.n;
         if (AUT.length) ok0 = MO === 'et' ? (ok0 && AUT.every(function (M) { return M[r[2]]; })) : (ok0 || AUT.some(function (M) { return M[r[2]]; }));   /* 20261123j */
         L.push({ t: +r[0] || 0, d: new Date(+r[0]).toISOString().slice(0, 10), dom: dom, aid: o, adv: (ix[o] && ix[o][0]) || '', sc: e[4] ? (dom ? e[4][0] + '-' + e[4][1] : e[4][1] + '-' + e[4][0]) : '',   /* du point de vue du club du joueur */ ok: ok0, an: SA[i] });
       });
@@ -95559,20 +95633,52 @@ window._g45TicketRemplirCombi = function (o) {
   var F = { q: '', sp: '' };
   var SPS = [['⚽', 'Foot'], ['🏒', 'Hockey'], ['🏀', ''], ['🏈', ''], ['🏉', ''], ['🎾', ''], ['🏎', '']];
   function emo(u) { var s = String((u && u.sport) || ''); for (var i = 0; i < SPS.length; i++) if (s.indexOf(SPS[i][0]) >= 0) return SPS[i][0]; return (s.match(/\p{Extended_Pictographic}/u) || ['🎯'])[0]; }
-  function pal(u) { var b = { p: parseInt(u.l, 10) || 1, l: '' };
+  function pal(u) {
+    /* 20261204a : le palier ET le lieu affichés suivent le lieu choisi dans le match (#c-lieu) — avant, on prenait la 1re clé trouvée
+       dans u.lc (🏠 toujours devant) → PSG en extérieur apparaissait en 🏠 P1 au lieu de ✈️ avec son vrai palier ext. */
+    try {
+      var lieu = typeof window.g45LieuCourant === 'function' ? window.g45LieuCourant() : '';
+      var aLieux = Object.keys(u.lc || {}).some(function (k) { return /\|(dom|ext)$/.test(k); });
+      if (lieu && aLieux && typeof window._g45PalLieu === 'function') return { p: window._g45PalLieu(u, lieu), l: lieu };
+    } catch (e) {}
+    var b = { p: parseInt(u.l, 10) || 1, l: '' };
     Object.keys(u.lc || {}).forEach(function (k) { var p = parseInt(u.lc[k], 10) || 0, l = String(k).split('|')[1] || ''; if (p > b.p || (p === b.p && l && !b.l)) b = { p: p, l: l }; }); return b; }
-  function visu(u) { var v = ''; try { if (u.type === 'joueur' && typeof _g45JoueurVisLire === 'function') { var o = _g45JoueurVisLire(u.n, u.sport); v = o && (o.cut || o.thumb) || ''; } } catch (e) {}
-    if (!v) try { v = (typeof g45LogoUrlDe === 'function' && g45LogoUrlDe(u.n)) || ''; } catch (e) {}
-    return /^https?:|^data:|^images\//.test(v) ? v : ''; }
+  /* 20261205b (« j'ai pas les logos ? » : San Antonio Spurs et Victor Wembanyama en initiales SA / VW) : mêmes recherches que les cartes du Mur
+     (_g45CkFond) — avant : la photo du joueur était cherchée avec l'EMOJI du sport comme clé (🏀) au lieu de la clé du sport (basketball), donc jamais
+     trouvée ; et pour une équipe, seul g45LogoUrlDe() était essayé (sans u.logoUrl ni l'index des logos). Joueur sans photo en mémoire → demandée une
+     fois (puis la liste se redessine) ; en dernier, logo de son club. Retourne { u : adresse, ph : 1 si photo de joueur }. */
+  var DEM = {};
+  function okU(x) { return /^https?:|^data:|^images\//.test(x || '') ? x : ''; }
+  function visu(u) {
+    var n = u.n, sp = '', v = '', ph = 0;
+    try { sp = (typeof g45SportDe === 'function' ? g45SportDe(u) : '') || ''; } catch (e) {}
+    if (u.type === 'joueur') {
+      try {
+        if (typeof _g45JoueurVisLire === 'function') {
+          var o = (sp && sp !== 'soccer' ? _g45JoueurVisLire(n, sp) : null) || _g45JoueurVisLire(n, u.sport) || _g45JoueurVisLire(n);
+          v = okU(o && (o.cut || o.thumb || o.fan)); if (v) ph = 1;
+          if (!v && o === undefined && typeof _g45JoueurVisChercher === 'function' && !DEM[n]) {
+            DEM[n] = 1;
+            Promise.resolve(_g45JoueurVisChercher(n, sp)).then(function () { var ov = $('g45cc-ov'), l = ov && ov.querySelector('.g45cc-l'); if (l) l.innerHTML = liste(); }).catch(function () {});
+          }
+        }
+      } catch (e) {}
+      if (!v) try { v = okU(typeof _g45JoueurClubLogo === 'function' ? _g45JoueurClubLogo(u) : ''); } catch (e) {}
+    }
+    if (!v) try { v = okU(typeof g45LogoUrlDe === 'function' ? g45LogoUrlDe(n) : ''); } catch (e) {}
+    if (!v) v = okU(u.logoUrl);
+    if (!v) try { v = okU(typeof window._g45LogoIndex === 'function' ? window._g45LogoIndex(n) : ''); } catch (e) {}
+    return { u: v, ph: ph };
+  }
   function cartes() { var s = $('c-unit'), U = (typeof state !== 'undefined' && state.u) || [];
     var vals = s ? [].map.call(s.options, function (o) { return o.value; }) : U.map(function (u) { return u.n; });
     return vals.map(function (v) { return U.filter(function (u) { return u && u.n === v; })[0]; }).filter(Boolean); }
   var COL = function (p) { return p >= 4 ? 'background:#ff5a5a;color:#fff;' : p === 3 ? 'background:#ff9f43;color:#2a1400;' : p === 2 ? 'background:#f5c542;color:#2a1e00;' : 'background:#1ed760;color:#06210f;'; };
   function ligne(u, cur) {
-    var P = pal(u), v = visu(u), ini = esc(String(u.n).replace(/[^A-Za-zÀ-ÿ ]/g, '').split(' ').filter(Boolean).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase());
+    var P = pal(u), vv = visu(u), v = vv.u, ini = esc(String(u.n).replace(/[^A-Za-zÀ-ÿ ]/g, '').split(' ').filter(Boolean).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase());
     var on = u.n === cur, sous = emo(u) + ' ' + (u.type === 'joueur' ? 'joueur' + (u.club ? ' · ' + esc(u.club) : '') : esc(u.comp || u.lg || ''));
     return '<div onclick="g45CcChoisir(this.getAttribute(\'data-n\'))" data-n="' + esc(u.n) + '" style="display:flex;align-items:center;gap:10px;background:' + (on ? '#14321f' : '#151c30') + ';border:' + (on ? '2px solid #1ed760' : '1px solid #2a3a63') + ';border-radius:12px;padding:8px 10px;margin-bottom:6px;cursor:pointer;">'
-      + '<span style="width:42px;height:42px;border-radius:50%;flex:none;overflow:hidden;background:#2a3a63;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;color:#fff;">' + (v ? '<img src="' + esc(v) + '" alt="" loading="lazy" style="width:100%;height:100%;object-fit:' + (u.type === 'joueur' ? 'cover;object-position:top' : 'contain') + ';" onerror="this.outerHTML=\'' + ini + '\'">' : ini) + '</span>'
+      + '<span style="width:42px;height:42px;border-radius:50%;flex:none;overflow:hidden;background:#2a3a63;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;color:#fff;">' + (v ? '<img src="' + esc(v) + '" alt="" loading="lazy" style="width:100%;height:100%;object-fit:' + (vv.ph ? 'cover;object-position:top' : 'contain') + ';" onerror="this.outerHTML=\'' + ini + '\'">' : ini) + '</span>'
       + '<div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(u.n) + '</div><div style="font-size:13px;color:#c9d3ee;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + sous + '</div></div>'
       + (P.l ? '<span style="font-size:14px;background:rgba(255,255,255,.08);border-radius:7px;padding:2px 6px;">' + (P.l === 'dom' ? '🏠' : '✈️') + '</span>' : '')
       + '<span style="font-size:15px;font-weight:900;border-radius:9px;padding:4px 9px;' + COL(P.p) + '">P' + P.p + '</span>' + (on ? '<span style="font-size:20px;">✅</span>' : '') + '</div>';
@@ -95621,7 +95727,7 @@ window._g45TicketRemplirCombi = function (o) {
       b.style.cssText = 'width:100%;display:flex;align-items:center;gap:10px;text-align:left;background:#0b1226;border:2px solid #4d84ff;border-radius:12px;padding:8px 10px;color:#fff;cursor:pointer;';
       s.parentNode.insertBefore(b, s.nextSibling); s.style.display = 'none'; }
     var U = (typeof state !== 'undefined' && state.u) || [], u = U.filter(function (x) { return x && x.n === s.value; })[0];
-    var k = u ? u.n + '|' + JSON.stringify(u.lc || {}) + '|' + (u.l || '') : '';
+    var k = u ? u.n + '|' + JSON.stringify(u.lc || {}) + '|' + (u.l || '') + '|' + (typeof window.g45LieuCourant === 'function' ? window.g45LieuCourant() : '') : '';   /* 20261204a : se recale aussi quand le lieu change */
     if (b._k === k) return; b._k = k;
     if (!u) { b.innerHTML = '<span style="font-size:16px;font-weight:800;">🎯 Choisis ta carte…</span>'; return; }
     var P = pal(u);
