@@ -1411,7 +1411,7 @@
 <nav class="nav">
   <button class="ni on" onclick="showTab('t-dash',this)"><span>🥧</span>Mur</button>
   <button class="ni" onclick="showTab('t-paris',this)"><span>⚽</span>Pari</button>
-  <!-- 20270101w (Antoine : « la personne qui connaît pas le site cherche bilan et bank » → « bilan et bank à mettre aussi ») : raccourcis du menu
+  <!-- 20270101x (Antoine : « la personne qui connaît pas le site cherche bilan et bank » → « bilan et bank à mettre aussi ») : raccourcis du menu
        de gauche (PC) vers les sous-onglets Bilan / Bank de Pari ; sur téléphone ils sont dans « + Plus ». -->
   <button class="ni pc-only" onclick="showPariSub('t-bilan');var t=this;setTimeout(function(){document.querySelectorAll('.ni').forEach(function(x){x.classList.toggle('on',x===t);});},0);"><span>📈</span>Bilan</button>
   <button class="ni pc-only" onclick="showPariSub('t-bank');var t=this;setTimeout(function(){document.querySelectorAll('.ni').forEach(function(x){x.classList.toggle('on',x===t);});},0);"><span>🏦</span>Bank</button>
@@ -1449,8 +1449,8 @@
 
 <!-- FENOTTE45 : app.js est injecte par auth-guard.js APRES authentification.
      Le ?v= doit changer a CHAQUE deploiement. -->
-<script src="social.js?v=20270101w"></script>
-<script type="module" src="auth-guard.js?v=20270101w"></script>
+<script src="social.js?v=20270101x"></script>
+<script type="module" src="auth-guard.js?v=20270101x"></script>
 
 
 
