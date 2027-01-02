@@ -1,7 +1,7 @@
 # CLAUDE.md — GONES45 / BET45
 
 Lis ce fichier EN ENTIER avant toute action (il est court exprès). Le détail de tout l'historique est dans HISTORIQUE.md
-(à chercher avec grep, jamais à lire en entier). Mis à jour le 31/10/2026 (version déployée : 20270102i, même app.js sur gones45 et fenotte45).
+(à chercher avec grep, jamais à lire en entier). Mis à jour le 31/10/2026 (version déployée : 20270102j, même app.js sur gones45 et fenotte45).
 
 ## 1. Le projet
 
@@ -106,6 +106,7 @@ Index des zones (fonction d'entrée → mot à chercher dans HISTORIQUE.md) :
 - Mur / accueil `_g45AccRegrouper`, cartes joueur `_g45JoueurVisLire`, logos `g45LogoUrlDe`, fond `_g45FondLogo`, limite bet45 `_g45MurLimite`
 - 🎲 Projection BET45 NBA (fenêtre de match avant-match, archives, 20261222h) `_g45PjProjeter` / `_g45PjHtml` / `_g45PjPoser`
 - Tendances `g45TrRun` / `_g45TrRender`, officielles `_g45TrOffHtml` (robot .github/scripts/tendances.mjs), sélection du jour `_g45TrSelHtml`, 🏁 Cockpit BET45 `_g45CkHtml` (Cockpit d'Antoine PUBLIÉ par gones dans données/cockpit_bet45.json `ckPublier`, lu par bet45 ; cartes du mur qui jouent, séries u.psL de « 🔄 Calculer mes séries » `g45SerLancer`, Outils → Équipes), 📊 Bilans `_g45BilHtml` (gones, sélecteur Officiel / Test / Pause par pari → données/robot_reglages.json { etat } lu par le robot ; test / pause suivis dans J.pz)
+- 🎯 Défis des books (menu entre Stats et Jeu, 20270102j) `g45DfOuvrir` / `_g45DfNettoyer` / `_g45DfMarches` (state.defis ; étape 2 à faire : 🛟 match libre, 🔗 combinés)
 - Tennis (analyse ESPN) `g45TnAnalyser` / `_g45TnSaison` / `_g45TnCalc` / `_g45TnSurf`, bouton Tendances perso `_g45TnPerso`, Elo `_g45TnEloDe`, recherche joueur `searchTennisPlayer` / `_g45TjCalc`, classement par surface `_g45TcListe` (robot .github/scripts/elo.mjs)
 - Marqueurs `g45ButeursView`, `g45MarqueursUS`, `g45NbaMq` · CLV `g45ClvView` · quota cotes `_g45QtHtml`
 - IA du match `_g45MultiAI` · articles `_g45ArticleBloc` · santé `g45SanteTester` (gones seulement : `_g45SanteActive`)
@@ -173,7 +174,7 @@ PIÈGES À NE JAMAIS OUBLIER :
 - 🖼️ BANNIÈRES : FAIT 20261130c (Cockpit bannière + logo pour les cartes « logo au centre » sauf France ⚽, France 🏉 = écusson rugby, Shiffrin = photo Wikipédia) ; France ⚽ Cockpit = photo Commons XI France – Sénégal 16/06/2026 (20261130d)  ; PSG Cockpit = photo Commons Parc des Princes (20261130g). À confirmer à l'écran par Antoine.
 - 👥 Avec / sans un coéquipier + 🏀 5 majeur (Ton pari) : NBA FAIT 20261213g-h (onglet 👥 Coéquipiers des critères, 5 modifiable) ; FOOT FAIT 20261214a (⚽ 11 type modifiable, absents Premier League seule) ; NHL FAIT 20261214b (⛸️ 5 plus utilisés + 🥅 gardiens ; absents du prochain match NHL dans l'onglet des critères : archives sans matchs à venir → seulement si le pari a adversaire + date) ; NFL FAIT 20261214d (🏈 attaque type QB + coureur + 3 receveurs, 🎯 son quarterback) ; MLB FAIT 20261214h (⚾ 8 batteurs les plus utilisés, absents pas lus) ; rugby plus tard (Antoine : « ok pour les autres sports »).
 - 💤 SharpAPI (sharpapi.io, lu le 22/12) GARDÉ DE CÔTÉ « au cas où » (Antoine) : gratuit = DraftKings + FanDuel seulement, avant-match, 60 s de retard, 12 req/min, sans carte ; pas de book français (Pro 229 $), pas d'archives (Enterprise). Seul plus : FanDuel en 2e avis NBA / NHL / NFL. Ne pas brancher sans demande.
-- 🌐 2e adresse bet45.pages.dev (Cloudflare Pages, copie auto de fenotte45, 20270102i) contre le blocage SFR de bet45.fr : Redirect URL Supabase AJOUTÉE, Jp CONFIRME (02/01) : ça passe sur SFR. APK de secours fr.bet45.secours FAITE (20270102i, release apk-secours-v1, bouton orange dans Outils).
+- 🌐 2e adresse bet45.pages.dev (Cloudflare Pages, copie auto de fenotte45, 20270102j) contre le blocage SFR de bet45.fr : Redirect URL Supabase AJOUTÉE, Jp CONFIRME (02/01) : ça passe sur SFR. APK de secours fr.bet45.secours FAITE (20270102j, release apk-secours-v1, bouton orange dans Outils).
 - Cédric : toucher 🤍 sur Portugal. Worker : budget `_lourd` 4 → 2 proposé.
 
 ## 8. Façon de travailler en session cloud

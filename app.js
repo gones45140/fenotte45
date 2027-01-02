@@ -100894,3 +100894,279 @@ window._g45SpOk=_g45SpOk; window.g45SpTouche=g45SpTouche; window._g45SpBtn=_g45S
   var tm0 = window.g45TkMode; if (typeof tm0 === 'function') window.g45TkMode = function () { window._g45MpOn = false; var r = tm0.apply(this, arguments); poser(); return r; };
   setInterval(poser, 1500); setTimeout(poser, 2200);
 })();
+
+/* ═══ 20270102j — 🎯 DÉFIS DES BOOKS (Antoine, 02/01 : « faudrait que l'application puisse lire ce genre de défi et trouve les meilleurs bets
+   possibles » ; captures Pyramide Foot Winamax (niveau 2/7, Brest – Marseille 17:00, cote mini 1,50, mise 5 €, 1 essai) et Cashback New Year
+   Betclic (10 € remboursés en BonusBet, cote 1,50) ; « ATTENTION il y aura sûrement plusieurs défis, Betclic en propose, Unibet aussi » ;
+   « Unibet rembourse en freebet sans trop l'indiquer » → prudence : freebet par défaut si ce n'est pas écrit ; « l'appli calcule 10 € FB,
+   c'est tout » (pas de conversion) ; maquette v3 validée « oui », ÉTAPE 1 d'abord).
+   UN lecteur pour tous les défis : l'IA vision (même clé / modèle que le ticket, _g45TicketIa) remplit TOUJOURS la même fiche (book, nom,
+   genre 🪜 tours / 🛟 remboursé / 🔗 combiné, tour, match imposé ou libre, période, cote mini / maxi, mise, paris acceptés, si perdu,
+   remboursé en) ; fiche affichée et corrigeable (✏️) AVANT le calcul. Plusieurs défis en même temps (state.defis, synchronisé avec le
+   reste de state). ÉTAPE 1 : match IMPOSÉ au FOOT → marchés qui ne dépendent que du score (1N2, double chance, plus / moins, les deux
+   marquent, buts d'une équipe, mi-temps ESTIMÉE) calculés sur les buts attendus des 2 équipes CALÉS SUR DRAFTKINGS (summary ESPN :
+   1N2 + plus / moins ; + _g45DkLam (les deux marquent, buts par équipe) quand il a répondu) ; gardés si cote ≥ cote mini ; 🪜 = les 3
+   plus SÛRS. « ✅ Je le joue » remplit le pari simple (_g45TicketRemplir). ÉTAPE 2 (à faire) : 🛟 recherche parmi tous les matchs de la
+   période, 🔗 combinés. ═══ */
+(function () {
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var f2 = function (v) { return (Math.round(v * 100) / 100).toFixed(2).replace('.', ','); };
+  var nz = function (t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(); };
+  var num = function (v) { var n = parseFloat(String(v == null ? '' : v).replace(',', '.').replace(/[^\d.]/g, '')); return isFinite(n) && n > 0 ? n : null; };
+  var L = function () { if (!window.state) return []; if (!Array.isArray(state.defis)) state.defis = []; return state.defis; };
+  var garder = function () { try { if (typeof save === 'function') save(); else localStorage.setItem('g45v5', JSON.stringify(state)); } catch (e) {} };   /* save() : même chemin que le reste de state (synchro du compte) */
+  var sel = null, CALC = {}, msg = '';
+  var GENRES = { tours: '🪜 à tours', rembourse: '🛟 remboursé', combine: '🔗 combiné', autre: '🎯 défi' };
+  var BKC = { winamax: '#e10600', betclic: '#e4002b', unibet: '#147b45', pmu: '#00843d', parions: '#0055a4', zebet: '#f7a600', betsson: '#ff6600', bet365: '#027b5b', pinnacle: '#2c4a6e' };
+
+  /* ── lecture de la capture (1 à 3 images : règles + match) ── */
+  function reduire(file) {
+    return new Promise(function (ok, ko) {
+      var rd = new FileReader(); rd.onerror = ko;
+      rd.onload = function () { var im = new Image(); im.onerror = function () { ok(rd.result); };
+        im.onload = function () { try { var k = Math.min(1, 1400 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+          c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', 0.82)); } catch (e) { ok(rd.result); } };
+        im.src = rd.result; };
+      rd.readAsDataURL(file);
+    });
+  }
+  function consigne() {
+    return 'Ces captures montrent UN défi / UNE promotion d\'un site de paris sportifs (Winamax, Betclic, Unibet, PMU, Parions Sport, ZEbet, Betsson…) : '
+      + 'règles et / ou match du tour. Réponds UNIQUEMENT par un JSON, sans texte autour :\n'
+      + '{"book":"nom du site (Winamax = vert / noir, pierre verte « W », Betclic = logo « B » vert ou rouge, Unibet = vert et noir) ou null",'
+      + '"nom":"nom du défi (ex : Pyramide Foot, Cashback New Year)",'
+      + '"genre":"tours si il faut GAGNER des paris successifs pour avancer (pyramide, série, niveaux, tours), rembourse si la mise est RENDUE quand le pari est perdu (cashback, remboursé, assurance), combine si il faut jouer un COMBINÉ imposé, sinon autre",'
+      + '"tour":"tour ou niveau actuel sous la forme 2/7, ou null","sport":"football, hockey, basket, tennis… ou tous",'
+      + '"dom":"équipe qui REÇOIT (affichée à gauche / en premier) si UN match est imposé, sinon null","ext":"l\'autre équipe ou null",'
+      + '"date":"AAAA-MM-JJ du match imposé ou null","heure":"HH:MM du match imposé ou null","competition":"ligue du match ou null",'
+      + '"debut":"AAAA-MM-JJ HH:MM début de la période du défi ou null","fin":"AAAA-MM-JJ HH:MM fin de la période ou null",'
+      + '"cote_min":nombre ou null,"cote_max":nombre ou null,"mise_min":nombre ou null,"mise_max":nombre ou null,'
+      + '"paris":"simple, combine ou tous","selections_min":nombre de matchs mini d\'un combiné ou null,'
+      + '"essais":nombre de tentatives par tour ou null,"si_perdu":"rien ou rembourse",'
+      + '"rembourse_en":"argent, freebet ou bonusbet — freebet si le mot argent / cash / retirable n\'est PAS écrit clairement ; null si rien n\'est remboursé",'
+      + '"montant_max":remboursement ou gain maximum en euros ou null,"gain":"ce qu\'on gagne à la fin (ex : part de 50 000 €) ou null"}\n'
+      + 'Rien d\'inventé : null si absent. Les dates sont au format français (« samedi 2 janvier »). Nous sommes le ' + new Date().toISOString().slice(0, 10) + ' : sans année, prends celle-ci (ou la suivante si la date est déjà passée de plus d\'un mois).';
+  }
+  async function lireIa(urls) {
+    var cle = typeof g45IaCle === 'function' ? g45IaCle() : '', h = { 'Content-Type': 'application/json' }; if (cle) h.Authorization = 'Bearer ' + cle;
+    var ct = urls.map(function (u) { return { type: 'image_url', image_url: { url: u } }; }); ct.push({ type: 'text', text: consigne() });
+    var r = await fetch(g45IaUrl(), { method: 'POST', headers: h, body: JSON.stringify({ model: typeof g45GroqModeleVision === 'function' ? g45GroqModeleVision() : 'qwen/qwen3.6-27b', max_tokens: 900, temperature: 0, messages: [{ role: 'user', content: ct }] }) });
+    var d = await r.json(), tx = d && d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content;
+    if (!tx) throw new Error((d && d.error && (d.error.message || d.error.type)) || ('réponse vide ' + r.status));
+    tx = String(tx).replace(/<think>[\s\S]*?<\/think>/g, '').replace(/```json|```/g, ''); var a = tx.indexOf('{'), b = tx.lastIndexOf('}');
+    if (a < 0 || b < a) throw new Error('pas de JSON'); return JSON.parse(tx.slice(a, b + 1));
+  }
+  function nettoyer(o, D) {
+    D = D || { id: 'df' + Date.now().toString(36), t: Date.now(), etat: 'encours' };
+    var s = function (v) { v = v == null ? '' : String(v).trim(); return /^(null|undefined|none|n\/a)$/i.test(v) ? '' : v; };
+    ['book', 'nom', 'tour', 'sport', 'dom', 'ext', 'competition', 'debut', 'fin', 'paris', 'gain'].forEach(function (k) { var v = s(o[k]); if (v) D[k] = v; });
+    var g = s(o.genre).toLowerCase(); if (GENRES[g]) D.genre = g; else if (!D.genre) D.genre = 'autre';
+    if (/^\d{4}-\d\d-\d\d$/.test(s(o.date))) D.date = s(o.date);
+    if (/^\d{1,2}:\d\d$/.test(s(o.heure))) D.heure = s(o.heure).padStart(5, '0');
+    ['cote_min', 'cote_max', 'mise_min', 'mise_max', 'selections_min', 'essais', 'montant_max'].forEach(function (k) { var v = num(o[k]); if (v) D[k] = v; });
+    var sp = s(o.si_perdu).toLowerCase(); if (/rembours/.test(sp)) D.si_perdu = 'rembourse'; else if (sp) D.si_perdu = 'rien';
+    if (D.genre === 'rembourse') D.si_perdu = 'rembourse';
+    var re = s(o.rembourse_en).toLowerCase();
+    if (D.si_perdu === 'rembourse') { D.rembourse_en = /argent|cash|retir/.test(re) ? 'argent' : /bonus/.test(re) ? 'bonusbet' : 'freebet'; D.rb_sur = /argent|cash|retir|bonus|free/.test(re); }
+    if (D.dom || D.ext) { CALC[D.id] = null; }
+    return D;
+  }
+  window.g45DfFichiers = async function (inp, id) {
+    var F = [].slice.call((inp && inp.files) || [], 0, 3); if (!F.length) return;
+    msg = '🧠 Je lis ' + (F.length > 1 ? 'les ' + F.length + ' captures' : 'la capture') + '… ⏳'; rendre();
+    try {
+      var urls = []; for (var i = 0; i < F.length; i++) urls.push(await reduire(F[i]));
+      var o = await lireIa(urls), D = id ? L().filter(function (x) { return x.id === id; })[0] : null;
+      if (D) { D.dom = D.ext = D.date = D.heure = ''; }
+      D = nettoyer(o, D); if (L().indexOf(D) < 0) L().unshift(D);
+      sel = D.id; msg = '✅ Défi lu : vérifie la fiche (✏️ pour corriger).'; garder();
+    } catch (e) { msg = '❌ Capture illisible (' + esc(e && e.message || e) + ')'; }
+    try { inp.value = ''; } catch (e) {}
+    rendre();
+  };
+
+  /* ── match ESPN + buts attendus calés sur DraftKings ── */
+  var R = function (n) { return typeof window._g45TkRacines === 'function' ? window._g45TkRacines(nz(n)) : nz(n); };
+  function meme(a, b) { var x = R(a), y = R(b); if (!x || !y) { x = nz(a); y = nz(b); return !!x && !!y && (x === y || x.indexOf(y) >= 0 || y.indexOf(x) >= 0); }
+    var wy = y.split(' '); return x.split(' ').some(function (w) { return wy.indexOf(w) >= 0; }); }
+  var CM = [[/champions/, 'uefa.champions'], [/conference/, 'uefa.europa.conf'], [/europa/, 'uefa.europa'], [/ligue 1|ligue1/, 'fra.1'], [/ligue 2/, 'fra.2'], [/premier league/, 'eng.1'], [/championship/, 'eng.2'],
+    [/liga|laliga/, 'esp.1'], [/serie a/, 'ita.1'], [/bundesliga/, 'ger.1'], [/eredivisie/, 'ned.1'], [/liga portugal|primeira/, 'por.1'], [/coupe de france/, 'fra.coupe_de_france'], [/fa cup/, 'eng.fa']];
+  var jget = async function (u) { try { var r = await fetch(u); if (r.ok) return await r.json(); } catch (e) {} return null; };
+  var ymd = function (d) { return d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0'); };
+  var am = function (v) { v = parseFloat(v); return v >= 100 ? 1 + v / 100 : v <= -100 ? 1 + 100 / -v : null; };
+  var po = function (l, k) { var p = Math.exp(-l); for (var i = 1; i <= k; i++) p *= l / i; return p; };
+  function ajuste(W, Dn, ligne, pO) {
+    var err = function (a, b) { var w = 0, d = 0, ov = 0; for (var i = 0; i <= 10; i++) for (var j = 0; j <= 10; j++) { var q = po(a, i) * po(b, j); if (i > j) w += q; else if (i === j) d += q; if (i + j > ligne) ov += q; }
+      var e = (w - W) * (w - W) + (d - Dn) * (d - Dn); if (pO != null) e += (ov - pO) * (ov - pO); return e; };
+    var best = null, pas = function (a0, a1, b0, b1, st) { for (var a = a0; a <= a1 + 1e-9; a += st) for (var b = b0; b <= b1 + 1e-9; b += st) { var e = err(a, b); if (!best || e < best.e) best = { a: a, b: b, e: e }; } };
+    pas(0.2, 4, 0.1, 4, 0.1); var A0 = best.a, B0 = best.b; pas(Math.max(0.05, A0 - 0.1), A0 + 0.1, Math.max(0.05, B0 - 0.1), B0 + 0.1, 0.01);
+    return { h: best.a, a: best.b };
+  }
+  window._g45DfAjuste = ajuste;   /* tests */
+  async function trouver(D) {
+    var co = nz(D.competition), lgs = [];
+    CM.forEach(function (c) { if (c[0].test(co)) lgs.push(c[1]); });
+    try { [D.dom, D.ext].forEach(function (n) { var l = typeof espnLeagueOf === 'function' ? espnLeagueOf(n) : null; if (l && lgs.indexOf(l) < 0) lgs.push(l); }); } catch (e) {}
+    ['fra.1', 'eng.1', 'esp.1', 'ita.1', 'ger.1', 'uefa.champions', 'uefa.europa', 'fra.2', 'por.1', 'ned.1'].forEach(function (l) { if (lgs.indexOf(l) < 0) lgs.push(l); });
+    var j0 = D.date ? [new Date(D.date + 'T12:00:00')] : [new Date(), new Date(Date.now() + 864e5)];
+    for (var i = 0; i < lgs.length; i++) for (var k = 0; k < j0.length; k++) {
+      var sb = await jget('https://site.api.espn.com/apis/site/v2/sports/soccer/' + lgs[i] + '/scoreboard?dates=' + ymd(j0[k]));
+      var ev = ((sb && sb.events) || []).filter(function (e) { var C = ((e.competitions || [])[0] || {}).competitors || []; var nm = function (c) { var t = c.team || {}; return [t.displayName, t.shortDisplayName, t.name, t.location]; };
+        var okA = C.some(function (c) { return nm(c).some(function (n) { return meme(n, D.dom); }); }), okB = C.some(function (c) { return nm(c).some(function (n) { return meme(n, D.ext); }); }); return okA && okB; })[0];
+      if (ev) return { ev: ev, lg: lgs[i], lgNom: ((sb.leagues || [])[0] || {}).name || '' };
+    }
+    return null;
+  }
+  async function calculer(D) {
+    var T = await trouver(D); if (!T) return { err: 'match introuvable chez ESPN (vérifie les 2 équipes dans la fiche)' };
+    var c = ((T.ev.competitions || [])[0]) || {}, C = c.competitors || [], H = C.filter(function (x) { return x.homeAway === 'home'; })[0] || C[0], A = C.filter(function (x) { return x.homeAway === 'away'; })[0] || C[1];
+    var out = { eid: T.ev.id, lg: T.lg, lgNom: T.lgNom, t: Date.parse(T.ev.date), hN: (H.team || {}).displayName || D.dom, aN: (A.team || {}).displayName || D.ext, hL: (H.team || {}).logo || '', aL: (A.team || {}).logo || '' };
+    var su = await jget('https://site.api.espn.com/apis/site/v2/sports/soccer/' + T.lg + '/summary?event=' + T.ev.id);
+    var pc = ((su && su.pickcenter) || []).filter(function (p) { return p && p.homeTeamOdds; })[0] || ((su && su.odds) || [])[0];
+    if (!pc) return Object.assign(out, { err: 'pas de cotes DraftKings pour ce match (pas de calcul sûr possible)' });
+    var ch = am((pc.homeTeamOdds || {}).moneyLine), cd = am((pc.drawOdds || {}).moneyLine), ca = am((pc.awayTeamOdds || {}).moneyLine);
+    if (!(ch && cd && ca)) return Object.assign(out, { err: 'cotes DraftKings incomplètes' });
+    var s = 1 / ch + 1 / cd + 1 / ca, ligne = parseFloat(pc.overUnder), co = am(pc.overOdds), cu = am(pc.underOdds), pO = (co && cu) ? (1 / co) / (1 / co + 1 / cu) : null;
+    var F = ajuste((1 / ch) / s, (1 / cd) / s, isFinite(ligne) ? ligne : 2.5, pO);
+    out.lh = F.h; out.la = F.a; out.dk = { h: ch, d: cd, a: ca, L: isFinite(ligne) ? ligne : null, o: co, u: cu }; out.src = 'DraftKings 1N2 + plus / moins';
+    return out;
+  }
+  function marches(D, X) {
+    var lh = X.lh, la = X.la, hN = X.hN, aN = X.aN, G = [], GH = [];
+    var dk2 = typeof window._g45DkLam === 'function' ? window._g45DkLam(X.lg, X.hN, X.aN, new Date(X.t).toISOString().slice(0, 10)) : null;
+    if (dk2 && dk2.h > 0) { lh = dk2.home ? dk2.h : dk2.a; la = dk2.home ? dk2.a : dk2.h; X.src = 'DraftKings (1N2, les deux marquent, buts par équipe)'; X.bts = dk2.Q && dk2.Q.bts; }
+    X.lh2 = lh; X.la2 = la;
+    for (var i = 0; i <= 10; i++) { G.push([]); GH.push([]); for (var j = 0; j <= 10; j++) { G[i].push(po(lh, i) * po(la, j)); GH[i].push(po(lh * 0.45, i) * po(la * 0.45, j)); } }
+    var P = function (M, f) { var p = 0; for (var i = 0; i <= 10; i++) for (var j = 0; j <= 10; j++) if (f(i, j)) p += M[i][j]; return p; };
+    var dk = X.dk || {}, out = [], add = function (lab, p, cote, typ, note) { out.push({ lab: lab, p: Math.min(0.99, p), c: cote || null, typ: typ, note: note || '' }); };
+    add('Victoire ' + hN, P(G, function (a, b) { return a > b; }), dk.h, 'Victoire ' + hN);
+    add('Match nul', P(G, function (a, b) { return a === b; }), dk.d, 'Nul');
+    add('Victoire ' + aN, P(G, function (a, b) { return a < b; }), dk.a, 'Victoire ' + aN);
+    add(hN + ' ou nul (double chance)', P(G, function (a, b) { return a >= b; }), null, hN + ' ou nul');
+    add(aN + ' ou nul (double chance)', P(G, function (a, b) { return a <= b; }), null, aN + ' ou nul');
+    add(hN + ' ou ' + aN + ' (pas de nul)', P(G, function (a, b) { return a !== b; }), null, hN + ' ou ' + aN);
+    [0.5, 1.5, 2.5, 3.5, 4.5].forEach(function (Lg) { var lb = String(Lg).replace('.', ','), dkL = dk.L === Lg;
+      add('Plus de ' + lb + ' but' + (Lg >= 2 ? 's' : ''), P(G, function (a, b) { return a + b > Lg; }), dkL ? dk.o : null, 'Over ' + Lg);
+      add('Moins de ' + lb + ' but' + (Lg >= 2 ? 's' : ''), P(G, function (a, b) { return a + b < Lg; }), dkL ? dk.u : null, 'Under ' + Lg); });
+    add('Les deux équipes marquent', P(G, function (a, b) { return a > 0 && b > 0; }), X.bts || null, 'BTS Oui');
+    add('Les deux équipes marquent : NON', P(G, function (a, b) { return !(a > 0 && b > 0); }), null, 'BTS Non');
+    [[hN, 0], [aN, 1]].forEach(function (E) { [0.5, 1.5].forEach(function (Lg) { var lb = String(Lg).replace('.', ',');
+      add(E[0] + ' marque plus de ' + lb + ' but' + (Lg >= 2 ? 's' : ''), P(G, function (a, b) { return (E[1] ? b : a) > Lg; }), null, 'Buts de ' + E[0] + ' Plus de ' + lb);
+      add(E[0] + ' marque moins de ' + lb + ' but' + (Lg >= 2 ? 's' : ''), P(G, function (a, b) { return (E[1] ? b : a) < Lg; }), null, 'Buts de ' + E[0] + ' Moins de ' + lb); }); });
+    add('Mi-temps : plus de 0,5 but', P(GH, function (a, b) { return a + b > 0.5; }), null, 'Mi-temps - Nombre de buts Plus de 0,5', 'mi-temps estimée');
+    add('Mi-temps : moins de 1,5 but', P(GH, function (a, b) { return a + b < 1.5; }), null, 'Mi-temps - Nombre de buts Moins de 1,5', 'mi-temps estimée');
+    add('Mi-temps : moins de 2,5 buts', P(GH, function (a, b) { return a + b < 2.5; }), null, 'Mi-temps - Nombre de buts Moins de 2,5', 'mi-temps estimée');
+    out.forEach(function (m) { m.cj = 1 / m.p; m.ce = m.c || (1 / (m.p * 1.07)); m.reel = !!m.c; });   /* cote du book ≈ cote juste − marge 7 % */
+    var mn = D.cote_min || 1, mx = D.cote_max || 1e9;
+    var ok = out.filter(function (m) { return m.ce >= mn - 1e-9 && m.ce <= mx + 1e-9; });
+    if (D.genre === 'rembourse') ok.forEach(function (m) { m.ev = m.p * m.ce - 1; }), ok.sort(function (a, b) { return b.ev - a.ev; });
+    else ok.sort(function (a, b) { return b.p - a.p; });
+    return ok;
+  }
+  window._g45DfMarches = marches;   /* tests */
+
+  /* ── écran ── */
+  var B = 'background:rgba(11,16,29,.92);border:1px solid #2a3350;border-radius:14px;padding:14px 16px;margin-bottom:12px;color:#fff;';
+  function carte(D) {
+    var on = D.id === sel, bk = nz(D.book).replace(/ /g, ''), col = BKC[bk] || '#3a4566';
+    return '<div onclick="g45DfChoisir(\'' + D.id + '\')" style="flex:1;min-width:200px;cursor:pointer;border-radius:12px;padding:10px;' + (on ? 'border:2px solid #f0b020;background:rgba(240,176,32,.10);' : 'border:1px solid #3a4566;background:#0d1322;') + '">'
+      + '<span style="background:' + col + ';border-radius:6px;padding:3px 8px;font-weight:900;font-size:14px;">' + esc(D.book || 'Book ?') + '</span> <span style="font-size:14px;font-weight:900;">' + (GENRES[D.genre] || '🎯') + '</span>'
+      + '<div style="font-size:16px;font-weight:900;margin-top:6px;">' + esc(D.nom || 'Défi') + (D.tour ? ' · ' + esc(D.tour) : '') + '</div>'
+      + '<div style="font-size:14px;color:#c9d3ee;">' + (D.dom ? esc(D.dom) + ' – ' + esc(D.ext || '?') + (D.heure ? ' · ' + esc(D.heure) : '') : 'match libre' + (D.fin ? ' · jusqu\'au ' + esc(D.fin) : '')) + '</div>'
+      + '<div style="font-size:14px;font-weight:800;color:' + (D.etat === 'perdu' ? '#ff6b6b' : D.etat === 'fini' ? '#1ed760' : '#c9d3ee') + ';">' + (D.etat === 'perdu' ? '❌ perdu' : D.etat === 'fini' ? '🏁 terminé' : D.passe ? '✅ tour ' + esc(D.passe) + ' passé · ⏳ suivant' : '⏳ à jouer') + '</div></div>';
+  }
+  function ligneF(D, k, ic, lib, val) {
+    return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:#0d1322;border:1px solid #3a4566;border-radius:8px;padding:9px 12px;font-size:15px;">'
+      + '<span>' + ic + ' ' + lib + '</span><b style="font-size:16px;text-align:right;">' + val + '</b><button onclick="g45DfModif(\'' + D.id + '\',\'' + k + '\')" style="background:none;border:none;color:#8fb0ff;font-size:16px;cursor:pointer;">✏️</button></div>';
+  }
+  function fiche(D) {
+    var rb = D.si_perdu === 'rembourse' ? 'remboursé en ' + (D.rembourse_en === 'argent' ? '💶 argent' : D.rembourse_en === 'bonusbet' ? '🎟️ BonusBet' : '🎟️ freebet') + (D.rb_sur ? '' : ' ⚠️ à vérifier') : 'rien';
+    var h = '<div style="' + B + '"><div style="font-size:18px;font-weight:900;margin-bottom:8px;">📝 Fiche lue — ' + esc(D.nom || 'Défi') + (D.book ? ' (' + esc(D.book) + ')' : '') + '</div>'
+      + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px;">'
+      + ligneF(D, 'genre', '🎯', 'Genre', GENRES[D.genre] || '—')
+      + ligneF(D, 'tour', '🪜', 'Tour', esc(D.tour || '—'))
+      + ligneF(D, 'match', '⚽', 'Match', D.dom ? esc(D.dom) + ' – ' + esc(D.ext || '?') : 'libre')
+      + ligneF(D, 'quand', '📅', 'Quand', esc([D.date ? D.date.split('-').reverse().slice(0, 2).join('/') : '', D.heure || ''].filter(Boolean).join(' · ') || (D.debut || D.fin ? (D.debut || '?') + ' → ' + (D.fin || '?') : '—')))
+      + ligneF(D, 'cote_min', '📏', 'Cote mini', D.cote_min ? f2(D.cote_min) : '—') + ligneF(D, 'cote_max', '📏', 'Cote maxi', D.cote_max ? f2(D.cote_max) : '—')
+      + ligneF(D, 'mise_min', '💶', 'Mise', D.mise_min ? f2(D.mise_min) + ' €' + (D.mise_max && D.mise_max !== D.mise_min ? ' → ' + f2(D.mise_max) + ' €' : '') : '—')
+      + ligneF(D, 'paris', '🎫', 'Paris acceptés', esc(D.paris || '—') + (D.selections_min ? ' · ' + D.selections_min + ' matchs mini' : ''))
+      + ligneF(D, 'si_perdu', '❌', 'Si perdu', rb + (D.si_perdu === 'rembourse' && D.montant_max ? ' (jusqu\'à ' + f2(D.montant_max) + ' €)' : ''))
+      + '</div>';
+    var obj = D.genre === 'rembourse' ? '🛟 Perte couverte → BET45 cherche le pari le plus RENTABLE' : D.genre === 'combine' ? '🔗 Combiné → BET45 cherchera les matchs les plus sûrs (étape 2)' : '🪜 Il faut GAGNER → BET45 cherche le pari le plus SÛR';
+    h += '<div style="margin-top:12px;padding:11px 14px;border-radius:10px;background:rgba(79,124,255,.15);border:1px solid #4f7cff;font-size:16px;font-weight:900;">' + obj + '</div>'
+      + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">'
+      + '<label style="padding:10px 14px;border-radius:10px;border:2px solid #4f7cff;background:#1b2a52;font-size:15px;font-weight:900;cursor:pointer;">📷 Nouveau tour (capture)<input type="file" accept="image/*" multiple style="display:none" onchange="g45DfFichiers(this,\'' + D.id + '\')"></label>'
+      + (D.genre === 'tours' ? '<button onclick="g45DfEtat(\'' + D.id + '\',\'passe\')" style="padding:10px 14px;border-radius:10px;border:2px solid #1ed760;background:#14532d;color:#fff;font-size:15px;font-weight:900;cursor:pointer;">✅ Tour passé</button>' : '')
+      + '<button onclick="g45DfEtat(\'' + D.id + '\',\'perdu\')" style="padding:10px 14px;border-radius:10px;border:2px solid #ff6b6b;background:#3a1212;color:#fff;font-size:15px;font-weight:900;cursor:pointer;">❌ Perdu / fini</button>'
+      + '<button onclick="g45DfEtat(\'' + D.id + '\',\'suppr\')" style="padding:10px 14px;border-radius:10px;border:1px solid #3a4566;background:#0d1322;color:#fff;font-size:15px;font-weight:900;cursor:pointer;">🗑️ Supprimer</button></div></div>';
+    return h;
+  }
+  function resultats(D) {
+    var t = D.genre === 'rembourse' ? '💰 Les 3 paris les plus rentables' : '🛡️ Les 3 paris les plus sûrs';
+    var h = '<div style="' + B + '"><div style="font-size:18px;font-weight:900;margin-bottom:6px;">' + t + (D.cote_min ? ' (cote ' + f2(D.cote_min) + ' ou plus)' : '') + '</div>';
+    if (!D.dom || !D.ext) return h + '<div style="font-size:15px;color:#c9d3ee;">' + (D.genre === 'rembourse' ? '🛟 Match libre : la recherche parmi tous les matchs de la période arrive à l\'étape 2. En attendant, mets un match dans la fiche (✏️ Match) et BET45 calcule ses paris.' : 'Aucun match lu : ajoute la capture du match du tour (📷 Nouveau tour) ou écris-le (✏️ Match).') + '</div></div>';
+    if (!/foot|soccer|^$/.test(nz(D.sport)) && nz(D.sport) !== 'tous') return h + '<div style="font-size:15px;color:#c9d3ee;">Étape 1 : le calcul marche pour le FOOT. ' + esc(D.sport) + ' arrive ensuite.</div></div>';
+    var k = D.id + '|' + D.dom + '|' + D.ext + '|' + (D.date || ''), X = CALC[D.id];
+    if (!X || X.k !== k) { CALC[D.id] = X = { k: k, en: 1 }; calculer(D).then(function (r) { CALC[D.id] = Object.assign(r || { err: 'rien' }, { k: k }); }, function (e) { CALC[D.id] = { k: k, err: 'calcul impossible' }; }).then(rendre); }
+    if (X.en) return h + '<div style="font-size:15px;color:#c9d3ee;">⏳ Je cherche le match chez ESPN et ses cotes DraftKings…</div></div>';
+    if (X.err) return h + '<div style="font-size:15px;color:#ffb15c;">⚠️ ' + esc(X.err) + '</div></div>';
+    var M = marches(D, X), top = M.slice(0, 3), dt = new Date(X.t);
+    h += '<div style="display:flex;align-items:center;justify-content:center;gap:18px;font-size:20px;font-weight:900;margin:6px 0;">'
+      + (X.hL ? '<img src="' + esc(X.hL) + '" style="width:46px;height:46px;object-fit:contain;" onerror="this.remove()">' : '') + esc(X.hN)
+      + ' <span style="font-size:16px;color:#c9d3ee;">' + String(dt.getHours()).padStart(2, '0') + ':' + String(dt.getMinutes()).padStart(2, '0') + '</span> ' + esc(X.aN)
+      + (X.aL ? '<img src="' + esc(X.aL) + '" style="width:46px;height:46px;object-fit:contain;" onerror="this.remove()">' : '') + '</div>'
+      + '<div style="text-align:center;font-size:14px;color:#c9d3ee;">' + esc(X.lgNom) + ' · ' + dt.toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: '2-digit' }) + ' · buts attendus ' + f2(X.lh2).replace(/0$/, '') + ' – ' + f2(X.la2).replace(/0$/, '') + '</div>';
+    if (!top.length) return h + '<div style="font-size:15px;color:#ffb15c;margin-top:8px;">Aucun pari simple calculé n\'atteint la cote mini.</div></div>';
+    top.forEach(function (m, i) {
+      h += '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-radius:12px;padding:12px 14px;margin-top:10px;' + (i ? 'border:1px solid #3a4566;background:#0d1322;' : 'border:2px solid #1ed760;background:rgba(30,215,96,.10);') + '">'
+        + '<div style="font-size:26px;">' + ['🥇', '🥈', '🥉'][i] + '</div><div style="flex:1;min-width:180px;font-size:17px;font-weight:900;">' + esc(m.lab)
+        + '<div style="font-size:14px;color:#c9d3ee;font-weight:700;margin-top:3px;">cote juste ' + f2(m.cj) + (m.note ? ' · ' + esc(m.note) : '') + (D.genre === 'rembourse' ? ' · si perdu : ' + f2(D.mise_min || 10) + ' € remboursés en ' + (D.rembourse_en === 'argent' ? 'argent' : D.rembourse_en || 'freebet') : '') + '</div></div>'
+        + '<div style="font-size:22px;font-weight:900;color:#1ed760;text-align:right;min-width:80px;">' + Math.round(m.p * 100) + ' %<div style="font-size:13px;color:#c9d3ee;">chance</div></div>'
+        + '<div style="background:#f0b020;color:#111;border-radius:8px;padding:6px 10px;font-weight:900;font-size:17px;" title="' + (m.reel ? 'cote DraftKings' : 'cote estimée du book') + '">' + (m.reel ? '@' : '≈ ') + f2(m.ce) + '</div>'
+        + '<button onclick="g45DfJouer(\'' + D.id + '\',' + M.indexOf(m) + ')" style="padding:10px 14px;border-radius:10px;border:2px solid #1ed760;background:#14532d;color:#fff;font-size:15px;font-weight:900;cursor:pointer;">✅ Je le joue</button></div>';
+    });
+    return h + '<div style="font-size:14px;color:#c9d3ee;margin-top:10px;">% calculés avec les buts attendus des 2 équipes, ' + esc(X.src) + '. « @ » = vraie cote DraftKings, « ≈ » = cote estimée (vérifie sur ' + esc(D.book || 'ton book') + ' qu\'elle atteint la cote mini).</div></div>';
+  }
+  function rendre() {
+    var el = document.getElementById('t-defis'); if (!el) return;
+    if (sel && !L().some(function (x) { return x.id === sel; })) sel = null;
+    var V = L().filter(function (x) { return x.etat === 'encours'; }), D = sel ? L().filter(function (x) { return x.id === sel; })[0] : V[0];
+    if (D) sel = D.id;
+    var h = '<div style="' + B + '"><div style="font-size:22px;font-weight:900;">🎯 Défis</div><div style="font-size:15px;color:#c9d3ee;margin-top:4px;">Donne la ou les captures d\'un défi (règles + match), quel que soit le book : BET45 lit les règles et cherche le meilleur pari.</div>'
+      + '<label style="display:block;margin-top:12px;border:2px dashed #4f7cff;border-radius:12px;padding:14px;text-align:center;font-size:16px;font-weight:900;background:#1b2a52;cursor:pointer;">📷 Ajouter un défi (1 à 3 captures)<input type="file" accept="image/*" multiple style="display:none" onchange="g45DfFichiers(this)"></label>'
+      + (msg ? '<div style="margin-top:10px;font-size:15px;font-weight:800;">' + msg + '</div>' : '') + '</div>';
+    if (V.length || (D && D.etat !== 'encours')) h += '<div style="' + B + '"><div style="font-size:18px;font-weight:900;margin-bottom:8px;">📋 Mes défis en cours (' + V.length + ')</div><div style="display:flex;gap:10px;flex-wrap:wrap;">' + V.map(carte).join('') + (D && D.etat !== 'encours' ? carte(D) : '') + '</div></div>';
+    if (D) h += fiche(D) + resultats(D);
+    el.innerHTML = h;
+  }
+  window.g45DfOuvrir = function () { var el = document.getElementById('t-defis'); if (!el) { var s = document.getElementById('t-stats'); el = document.createElement('div'); el.id = 't-defis'; el.className = 'tab'; (s && s.parentNode ? s.parentNode : document.body).appendChild(el); } rendre(); };
+  window.g45DfChoisir = function (id) { sel = id; rendre(); };
+  window.g45DfEtat = function (id, e) {
+    var D = L().filter(function (x) { return x.id === id; })[0]; if (!D) return;
+    if (e === 'suppr') { if (!confirm('Supprimer ce défi ?')) return; state.defis = L().filter(function (x) { return x.id !== id; }); sel = null; }
+    else if (e === 'perdu') D.etat = D.genre === 'tours' ? 'perdu' : 'fini';
+    else if (e === 'passe') { var m = /^(\d+)\s*\/\s*(\d+)$/.exec(D.tour || ''); D.passe = D.tour || 'actuel'; if (m) { var n = +m[1] + 1; if (n > +m[2]) D.etat = 'fini'; else D.tour = n + '/' + m[2]; } D.dom = D.ext = D.date = D.heure = ''; msg = '✅ Tour passé : donne la capture du match suivant (📷 Nouveau tour).'; }
+    garder(); rendre();
+  };
+  window.g45DfModif = function (id, k) {
+    var D = L().filter(function (x) { return x.id === id; })[0]; if (!D) return;
+    var v;
+    if (k === 'match') { v = prompt('Match (équipe qui reçoit – autre équipe), vide = match libre', D.dom ? D.dom + ' – ' + (D.ext || '') : ''); if (v == null) return; var p = v.split(/\s+[–-]\s+|\s+vs\.?\s+/i); D.dom = (p[0] || '').trim(); D.ext = (p[1] || '').trim(); }
+    else if (k === 'quand') { v = prompt('Date et heure du match (ex : 2027-01-02 17:00), vide si inconnu', [D.date, D.heure].filter(Boolean).join(' ')); if (v == null) return; var d = /(\d{4}-\d\d-\d\d)/.exec(v), hh = /(\d{1,2}:\d\d)/.exec(v); D.date = d ? d[1] : ''; D.heure = hh ? hh[1].padStart(5, '0') : ''; }
+    else if (k === 'genre') { v = prompt('Genre : tours, rembourse ou combine', D.genre); if (v == null) return; v = nz(v); D.genre = /rembours/.test(v) ? 'rembourse' : /combin/.test(v) ? 'combine' : /tour|pyram|serie/.test(v) ? 'tours' : 'autre'; if (D.genre === 'rembourse') { D.si_perdu = 'rembourse'; D.rembourse_en = D.rembourse_en || 'freebet'; } }
+    else if (k === 'si_perdu') { v = prompt('Si perdu : rien, argent, freebet ou bonusbet', D.si_perdu === 'rembourse' ? D.rembourse_en : 'rien'); if (v == null) return; v = nz(v); if (/rien|non/.test(v)) { D.si_perdu = 'rien'; D.rembourse_en = ''; } else { D.si_perdu = 'rembourse'; D.rembourse_en = /argent|cash/.test(v) ? 'argent' : /bonus/.test(v) ? 'bonusbet' : 'freebet'; D.rb_sur = true; } }
+    else if (/^(cote_min|cote_max|mise_min)$/.test(k)) { v = prompt({ cote_min: 'Cote mini', cote_max: 'Cote maxi (vide = aucune)', mise_min: 'Mise (€)' }[k], D[k] ? String(D[k]).replace('.', ',') : ''); if (v == null) return; D[k] = num(v) || ''; }
+    else { v = prompt({ tour: 'Tour (ex : 2/7)', paris: 'Paris acceptés (simple, combine, tous)' }[k] || k, D[k] || ''); if (v == null) return; D[k] = String(v).trim(); }
+    CALC[D.id] = null; garder(); rendre();
+  };
+  window.g45DfJouer = function (id, i) {
+    var D = L().filter(function (x) { return x.id === id; })[0], X = D && CALC[id]; if (!D || !X || X.err) return;
+    var m = marches(D, X)[i]; if (!m) return;
+    var dt = new Date(X.t), o = { equipe: X.hN, adversaire: X.aN, domicile: true, date: dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0'),
+      heure: String(dt.getHours()).padStart(2, '0') + ':' + String(dt.getMinutes()).padStart(2, '0'), competition: X.lgNom, sport: 'football', type: m.typ, cote: m.reel ? m.ce.toFixed(2) : null, mise: D.mise_min || null, bookmaker: D.book || null };
+    try { var b = document.querySelector('.ni[onclick*="t-paris"]'); showTab('t-paris', b); } catch (e) {}
+    setTimeout(function () { try { _g45TicketRemplir(o); } catch (e) {} try { alert('✅ Pari rempli : ' + m.lab + '\nTape la VRAIE cote de ' + (D.book || 'ton book') + ' avant d\'enregistrer.'); } catch (e) {} }, 150);
+  };
+  window._g45DfNettoyer = nettoyer; window._g45DfRendre = rendre;   /* tests */
+  window.addEventListener('g45dk', function () { var el = document.getElementById('t-defis'); if (el && el.style.display !== 'none') rendre(); });
+})();

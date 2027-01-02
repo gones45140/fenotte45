@@ -16,7 +16,7 @@
 <meta name="description" content="Accède à tes statistiques sportives, suivis de matchs et outils d'analyse en direct sur BET45.">
   <script>
   // Nettoie l'URL pour afficher bet45.fr/ au lieu de /indexfenotte.html sans recharger la page
-  // 20270102i : sur bet45.pages.dev, Cloudflare Pages enlève le « .html » (/indexfenotte) → les deux formes.
+  // 20270102j : sur bet45.pages.dev, Cloudflare Pages enlève le « .html » (/indexfenotte) → les deux formes.
   if (/\/indexfenotte(\.html)?$/.test(window.location.pathname)) {
     window.history.replaceState({}, document.title, '/' + window.location.search + window.location.hash);
   }
@@ -1283,6 +1283,7 @@
 <div id="t-simu" class="tab"></div>
 <div id="t-social" class="tab"></div>
 <div id="t-stats" class="tab"></div>
+<div id="t-defis" class="tab"></div>
 <div id="t-live" class="tab"></div>
 <div id="t-resultats" class="tab"></div>
 <div id="t-tend" class="tab">
@@ -1412,7 +1413,7 @@
 <nav class="nav">
   <button class="ni on" onclick="showTab('t-dash',this)"><span>🥧</span>Mur</button>
   <button class="ni" onclick="showTab('t-paris',this)"><span>⚽</span>Pari</button>
-  <!-- 20270102i (Antoine : « la personne qui connaît pas le site cherche bilan et bank » → « bilan et bank à mettre aussi ») : raccourcis du menu
+  <!-- 20270102j (Antoine : « la personne qui connaît pas le site cherche bilan et bank » → « bilan et bank à mettre aussi ») : raccourcis du menu
        de gauche (PC) vers les sous-onglets Bilan / Bank de Pari ; sur téléphone ils sont dans « + Plus ». -->
   <button class="ni pc-only" onclick="showPariSub('t-bilan');var t=this;setTimeout(function(){document.querySelectorAll('.ni').forEach(function(x){x.classList.toggle('on',x===t);});},0);"><span>📈</span>Bilan</button>
   <button class="ni pc-only" onclick="showPariSub('t-bank');var t=this;setTimeout(function(){document.querySelectorAll('.ni').forEach(function(x){x.classList.toggle('on',x===t);});},0);"><span>🏦</span>Bank</button>
@@ -1424,6 +1425,7 @@
   <button class="ni pc-only" onclick="showTab('t-outils',this)"><span>🔧</span>Outils</button>
   <button class="ni pc-only" onclick="showTab('t-social',this);loadSocialTab();"><span>🤝</span>Social</button>
   <button class="ni pc-only" onclick="showTab('t-stats',this);loadStatsTab();"><span>🧠</span>Stats</button>
+  <button class="ni pc-only" onclick="showTab('t-defis',this);g45DfOuvrir();"><span>🎯</span>Défis</button>
   <button id="btn-jeu-sidebar" class="ni pc-only" onclick="showTab('t-simu',this);loadSimuTab();"><span>🎮</span>Jeu</button>
   <button class="ni pc-only" onclick="showTab('t-links',this)"><span>🔗</span>Liens</button>
   <button class="ni pc-hide-chat" id="btn-plus-menu" onclick="togglePlusMenu()" style="position:relative;"><span>+</span>Plus</button>
@@ -1441,6 +1443,7 @@
       <button onclick="showTab('t-outils',$i('btn-plus-menu'));togglePlusMenu();" style="display:flex;align-items:center;gap:12px;padding:13px 16px;width:100%;background:none;border:none;border-bottom:1px solid var(--b1);color:var(--t1);font-size:13px;font-weight:600;cursor:pointer;text-align:left;"><span style="font-size:17px;">🔧</span>Outils</button>
       <button onclick="showTab('t-social',$i('btn-plus-menu'));togglePlusMenu();loadSocialTab();" style="display:flex;align-items:center;gap:12px;padding:13px 16px;width:100%;background:none;border:none;border-bottom:1px solid var(--b1);color:var(--t1);font-size:13px;font-weight:600;cursor:pointer;text-align:left;"><span style="font-size:17px;">🤝</span>Social</button>
       <button onclick="showTab('t-stats',$i('btn-plus-menu'));togglePlusMenu();loadStatsTab();" style="display:flex;align-items:center;gap:12px;padding:13px 16px;width:100%;background:none;border:none;border-bottom:1px solid var(--b1);color:var(--t1);font-size:13px;font-weight:600;cursor:pointer;text-align:left;"><span style="font-size:17px;">🧠</span>Stats</button>
+      <button onclick="showTab('t-defis',$i('btn-plus-menu'));togglePlusMenu();g45DfOuvrir();" style="display:flex;align-items:center;gap:12px;padding:13px 16px;width:100%;background:none;border:none;border-bottom:1px solid var(--b1);color:var(--t1);font-size:13px;font-weight:600;cursor:pointer;text-align:left;"><span style="font-size:17px;">🎯</span>Défis</button>
       <button id="btn-jeu-plus" onclick="showTab('t-simu',$i('btn-plus-menu'));togglePlusMenu();loadSimuTab();" style="display:flex;align-items:center;gap:12px;padding:13px 16px;width:100%;background:none;border:none;border-bottom:1px solid var(--b1);color:var(--t1);font-size:13px;font-weight:600;cursor:pointer;text-align:left;"><span style="font-size:17px;">🎮</span>Jeu</button>
       <button onclick="showTab('t-links',$i('btn-plus-menu'));togglePlusMenu();" style="display:flex;align-items:center;gap:12px;padding:13px 16px;width:100%;background:none;border:none;border-bottom:1px solid var(--b1);color:var(--t1);font-size:13px;font-weight:600;cursor:pointer;text-align:left;"><span style="font-size:17px;">🔗</span>Liens</button>
     </div>
@@ -1450,8 +1453,8 @@
 
 <!-- FENOTTE45 : app.js est injecte par auth-guard.js APRES authentification.
      Le ?v= doit changer a CHAQUE deploiement. -->
-<script src="social.js?v=20270102i"></script>
-<script type="module" src="auth-guard.js?v=20270102i"></script>
+<script src="social.js?v=20270102j"></script>
+<script type="module" src="auth-guard.js?v=20270102j"></script>
 
 
 
