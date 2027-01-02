@@ -16,7 +16,8 @@
 <meta name="description" content="Accède à tes statistiques sportives, suivis de matchs et outils d'analyse en direct sur BET45.">
   <script>
   // Nettoie l'URL pour afficher bet45.fr/ au lieu de /indexfenotte.html sans recharger la page
-  if (window.location.pathname.endsWith('indexfenotte.html')) {
+  // 20270102c : sur bet45.pages.dev, Cloudflare Pages enlève le « .html » (/indexfenotte) → les deux formes.
+  if (/\/indexfenotte(\.html)?$/.test(window.location.pathname)) {
     window.history.replaceState({}, document.title, '/' + window.location.search + window.location.hash);
   }
 </script>
@@ -1411,7 +1412,7 @@
 <nav class="nav">
   <button class="ni on" onclick="showTab('t-dash',this)"><span>🥧</span>Mur</button>
   <button class="ni" onclick="showTab('t-paris',this)"><span>⚽</span>Pari</button>
-  <!-- 20270102b (Antoine : « la personne qui connaît pas le site cherche bilan et bank » → « bilan et bank à mettre aussi ») : raccourcis du menu
+  <!-- 20270102c (Antoine : « la personne qui connaît pas le site cherche bilan et bank » → « bilan et bank à mettre aussi ») : raccourcis du menu
        de gauche (PC) vers les sous-onglets Bilan / Bank de Pari ; sur téléphone ils sont dans « + Plus ». -->
   <button class="ni pc-only" onclick="showPariSub('t-bilan');var t=this;setTimeout(function(){document.querySelectorAll('.ni').forEach(function(x){x.classList.toggle('on',x===t);});},0);"><span>📈</span>Bilan</button>
   <button class="ni pc-only" onclick="showPariSub('t-bank');var t=this;setTimeout(function(){document.querySelectorAll('.ni').forEach(function(x){x.classList.toggle('on',x===t);});},0);"><span>🏦</span>Bank</button>
@@ -1449,8 +1450,8 @@
 
 <!-- FENOTTE45 : app.js est injecte par auth-guard.js APRES authentification.
      Le ?v= doit changer a CHAQUE deploiement. -->
-<script src="social.js?v=20270102b"></script>
-<script type="module" src="auth-guard.js?v=20270102b"></script>
+<script src="social.js?v=20270102c"></script>
+<script type="module" src="auth-guard.js?v=20270102c"></script>
 
 
 
